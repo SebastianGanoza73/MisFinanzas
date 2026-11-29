@@ -22,17 +22,15 @@ export default function Inicio() {
 
   const { balance, ingresosMes, egresosMes } = useMemo(() => {
     const now = new Date()
-    const mesActual = now.getMonth()
-    const anioActual = now.getFullYear()
+    const mesActual = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
     let ingresosMes = 0
     let egresosMes = 0
     let balance = 0
 
     movimientos.forEach((m) => {
-      const fecha = new Date(m.fecha)
-      const esDelMes = fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual
-
+      const esDelMes = m.fecha?.slice(0, 7) === mesActual
+      
       if (m.tipo === 'ingreso') {
         balance += Number(m.monto)
         if (esDelMes) ingresosMes += Number(m.monto)
