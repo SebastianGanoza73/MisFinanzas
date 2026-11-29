@@ -45,8 +45,6 @@ export default function Inicio() {
     return { balance, ingresosMes, egresosMes }
   }, [movimientos])
 
-  const ahorroEstimado = ingresosMes - egresosMes
-
   const confirmarBorrado = async () => {
     await deleteMovimiento(borrando.id)
     setBorrando(null)
@@ -76,10 +74,6 @@ export default function Inicio() {
           <div className="bg-white/15 rounded-2xl p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-brand-50 mb-1.5">Egresos del mes</p>
             <p className="text-xl font-bold text-white">{formatMoney(egresosMes)}</p>
-          </div>
-          <div className="bg-white/15 rounded-2xl p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-50 mb-1.5">Ahorro estimado</p>
-            <p className="text-xl font-bold text-white">{formatMoney(ahorroEstimado)}</p>
           </div>
         </div>
 
