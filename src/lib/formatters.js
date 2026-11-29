@@ -2,7 +2,7 @@ export function formatFecha(fechaStr) {
   const fecha = new Date(fechaStr + 'T00:00:00')
   return fecha.toLocaleDateString('es-PE', {
     day: 'numeric',
-    month: 'short',
+    month: 'long',
     year: 'numeric',
   })
 }
