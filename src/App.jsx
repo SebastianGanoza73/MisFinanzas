@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { useMode } from './context/ModeContext'
 
 import MainLayout from './layouts/MainLayout'
+import Header from './components/Header'
 import SplashScreen from './components/SplashScreen'
-import InstallPwaButton from './components/InstallPwaButton'
+import Ajustes from './pages/Ajustes'
 
 import Auth from './pages/Auth'
 import Register from './pages/Register'
@@ -136,7 +137,10 @@ function AppShell() {
 
 
 
+  const { pathname } = useLocation()
+
   if (mode === 'lite') {
+    if (pathname === '/ajustes') return <><Header /><main className="p-4"><Ajustes /></main></>
 
     return <ModoLite />
 
@@ -149,6 +153,7 @@ function AppShell() {
     <MainLayout>
 
       <Routes>
+        <Route path="/ajustes" element={<Ajustes />} />
 
         <Route
           path="/"
@@ -294,11 +299,7 @@ export default function App() {
 
     </Routes>
 
-    {/* Botón "Instalar aplicación": global, para que esté disponible
-        tanto en las pantallas de login/registro como dentro de la app.
-        Se oculta solo (ver InstallPwaButton) en desktop, si el
-        navegador no ofrece instalación, o si ya está instalada. */}
-    <InstallPwaButton />
+
 
     </>
 

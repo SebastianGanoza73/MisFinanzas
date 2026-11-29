@@ -1,13 +1,11 @@
+import Header from '../components/Header'
 import { useState, useMemo, useRef } from 'react'
 import { useMovimientos } from '../hooks/useMovimientos'
-import { useMode } from '../context/ModeContext'
 import { formatMoney, getFechaLocal } from '../lib/formatters'
 import MovimientoModal from '../components/MovimientoModal'
 import MovimientoAcciones from '../components/MovimientoAcciones'
 import ConfirmModal from '../components/ConfirmModal'
-import CategoriasModal from '../components/CategoriasModal'
-import UserMenu from '../components/UserMenu'
-import ThemeToggle from '../components/ThemeToggle'
+import { CalendarDays } from 'lucide-react'
 
 function toISO(date) {
   return getFechaLocal(date)
@@ -15,14 +13,12 @@ function toISO(date) {
 
 export default function ModoLite() {
   const { movimientos, loading, addMovimiento, updateMovimiento, deleteMovimiento } = useMovimientos()
-  const { toggleMode } = useMode()
 
   const [fecha, setFecha] = useState(() => toISO(new Date()))
   const [modalTipo, setModalTipo] = useState(null)
   const [seleccionado, setSeleccionado] = useState(null)
   const [editando, setEditando] = useState(null)
   const [borrando, setBorrando] = useState(null)
-  const [showCategorias, setShowCategorias] = useState(false)
 
   const fechaInputRef = useRef(null)
 
@@ -63,42 +59,7 @@ export default function ModoLite() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col">
-      {/* HEADER: mismo orden que Modo Estándar (categorías, tema, cambio
-          de modo) para que no cambie al alternar entre modos. */}
-      <header className="flex items-center justify-between gap-3 bg-white dark:bg-gray-900 shadow-[0_1px_0_0_rgba(0,0,0,0.06)] dark:shadow-[0_1px_0_0_rgba(255,255,255,0.06)] px-4 sm:px-6 py-5">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-brand-700 dark:text-brand-400 capitalize truncate">
-              ⚡ Modo Express
-            </p>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100 truncate">
-              MisFinanzas
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button
-            onClick={() => setShowCategorias(true)}
-            className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 px-3 sm:px-3.5 py-2.5 rounded-xl transition-all active:scale-95"
-          >
-            🏷️
-            <span className="hidden sm:inline">Categorías</span>
-          </button>
-
-          <ThemeToggle />
-
-          <button
-            onClick={toggleMode}
-            className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 px-3 sm:px-3.5 py-2.5 rounded-xl transition-all active:scale-95"
-          >
-            📊
-            <span className="hidden sm:inline">Modo Estándar</span>
-          </button>
-
-          <UserMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="flex-1 flex flex-col items-center px-4 py-6 sm:py-8 gap-6 pb-28">
         <div key={fecha} className="w-full max-w-sm md:max-w-3xl flex flex-col gap-6 animate-page-in">
@@ -116,9 +77,19 @@ export default function ModoLite() {
 
                 <div className="relative flex-1 cursor-pointer" onClick={() => fechaInputRef.current?.showPicker?.()}>
                   <div className="w-full bg-white dark:bg-gray-900 rounded-2xl py-5 px-4 flex items-center justify-center gap-2 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800">
-                    <span className="text-xl">📅</span>
-                    <span className="font-bold text-base sm:text-xl text-gray-900 dark:text-gray-100 capitalize truncate">
-                      {fechaFormateada}
+                    <CalendarDays
+                      size={21}
+                      aria-hidden="true"
+                      className="shrink-0 text-brand-600 dark:text-brand-400"
+                    />
+
+                    <span className="flex min-w-0 flex-col items-start">
+                      <span className="text-xs font-medium text-brand-700 dark:text-brand-300">
+                        Elegir fecha
+                      </span>
+                      <span className="text-sm font-bold leading-tight text-gray-900 dark:text-gray-100 sm:text-lg">
+                        {fechaFormateada}
+                      </span>
                     </span>
                   </div>
                   <input
@@ -244,7 +215,6 @@ export default function ModoLite() {
         />
       )}
 
-      {showCategorias && <CategoriasModal onClose={() => setShowCategorias(false)} />}
     </div>
   )
 }

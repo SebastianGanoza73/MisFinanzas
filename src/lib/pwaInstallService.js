@@ -82,6 +82,13 @@ export function getDeferredPrompt() {
   return deferredPrompt
 }
 
+export function takeDeferredPrompt() {
+  const prompt = deferredPrompt
+  deferredPrompt = null
+  notificar()
+  return prompt
+}
+
 export function getIsInstalled() {
   return installed
 }

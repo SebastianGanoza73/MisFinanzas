@@ -58,11 +58,6 @@ export default function Historial() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 text-white p-6 sm:p-8 shadow-lg shadow-brand-900/15">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-100 mb-2">Historial</p>
-        <h1 className="text-2xl sm:text-3xl font-bold mb-1 tracking-tight">Tus movimientos, claros y ordenados</h1>
-        <p className="text-sm text-brand-100">Filtra, revisa y organiza cada ingreso y egreso registrado.</p>
-      </div>
 
       <button
         onClick={() => setShowFiltros(true)}

@@ -1,74 +1,47 @@
-import { useState } from 'react'
-import ThemeToggle from './ThemeToggle'
-import UserMenu from './UserMenu'
-import CategoriasModal from './CategoriasModal'
+import { Link, useLocation } from 'react-router-dom'
+import { useRef } from 'react'
+import { Bell, Settings, X } from 'lucide-react'
 import { useMode } from '../context/ModeContext'
+import { useAuth } from '../context/AuthContext'
 
-export default function Header() {
-  const [showCategorias, setShowCategorias] = useState(false)
-  const { toggleMode } = useMode()
+const titulos = {
+  '/': 'Mi balance',
+  '/historial': 'Movimientos',
+  '/resumen-semanal': 'Análisis',
+  '/balance-mensual': 'Análisis',
+  '/metas-ahorro': 'Metas',
+  '/exportar': 'Exportar',
+  '/ajustes': 'Ajustes',
+}
+
+export default function Header({ portada = false }) {
+  const { pathname } = useLocation()
+  const { mode } = useMode()
+  const titulo = mode === 'lite' && pathname !== '/ajustes' ? 'Modo Express' : titulos[pathname]
+
+  const { user } = useAuth()
+  const nombre = (user?.user_metadata?.display_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0]
+  const dialogo = useRef(null)
+  const boton = 'grid size-11 shrink-0 place-items-center rounded-full bg-white text-brand-900 ring-1 ring-black/10 hover:bg-brand-50 dark:bg-gray-800 dark:text-brand-200'
 
   return (
-    <header
-      className="
-        relative
-        flex items-center justify-between gap-3
-        bg-white dark:bg-gray-900
-        shadow-[0_1px_0_0_rgba(0,0,0,0.06)] dark:shadow-[0_1px_0_0_rgba(255,255,255,0.06)]
-        px-4 sm:px-6 py-5
-      "
-    >
-      <div className="min-w-0">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
-          Mi balance
-        </h1>
-      </div>
-
-      {/* Orden fijo en ambos modos (Estándar y Express): categorías, tema,
-          cambio de modo. Así no cambia el orden al alternar entre modos. */}
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-
-        <button
-          onClick={() => setShowCategorias(true)}
-          className="
-            flex items-center gap-1.5
-            text-sm font-semibold
-            text-gray-700 dark:text-gray-200
-            bg-white hover:bg-gray-50 border border-gray-200 shadow-sm shadow-gray-200/40 dark:border-transparent dark:shadow-none
-            dark:bg-gray-800 dark:hover:bg-gray-700
-            px-3 sm:px-3.5 py-2.5 rounded-xl
-            transition-all active:scale-95
-          "
-        >
-          🏷️
-          <span className="hidden sm:inline">Categorías</span>
+    <header className={portada ? 'flex items-center justify-between gap-3' : 'flex items-center justify-between gap-3 px-5 py-3 sm:px-8'}>
+      <h1 className="min-w-0 break-words text-xl font-bold tracking-tight sm:text-2xl">
+        {portada ? (nombre ? `¡Hola, ${nombre}!` : '¡Hola!') : titulo}
+      </h1>
+      <div className="flex gap-2">
+        <button type="button" className={boton} aria-label="Ver notificaciones" aria-haspopup="dialog" onClick={() => dialogo.current.showModal()}>
+          <Bell size={20} aria-hidden="true" />
         </button>
-
-        <ThemeToggle />
-
-        <button
-          onClick={toggleMode}
-          className="
-            flex items-center gap-1.5
-            text-sm font-semibold
-            px-3 sm:px-3.5 py-2.5 rounded-xl
-            bg-brand-50 hover:bg-brand-100 border border-brand-100 dark:border-transparent
-            dark:bg-brand-900/25 dark:hover:bg-brand-900/40
-            text-brand-700 dark:text-brand-400
-            transition-all active:scale-95
-          "
-        >
-          <span>⚡</span>
-          <span className="hidden sm:inline">Modo Express</span>
-        </button>
-
-        <UserMenu />
-
+        <Link to="/ajustes" aria-label="Abrir ajustes" className={boton}><Settings size={20} aria-hidden="true" /></Link>
       </div>
-
-      {showCategorias && (
-        <CategoriasModal onClose={() => setShowCategorias(false)} />
-      )}
+      <dialog ref={dialogo} aria-labelledby="titulo-notificaciones" className="fixed inset-0 m-auto w-[min(92vw,24rem)] rounded-3xl bg-white p-6 text-gray-900 shadow-xl backdrop:bg-black/40 dark:bg-gray-900 dark:text-white">
+        <div className="flex items-center justify-between">
+          <h2 id="titulo-notificaciones" className="text-lg font-bold">Notificaciones</h2>
+          <form method="dialog"><button aria-label="Cerrar notificaciones" className={boton}><X size={18} /></button></form>
+        </div>
+        <p className="mt-5 text-sm">Aún no tienes notificaciones.</p>
+      </dialog>
     </header>
   )
 }

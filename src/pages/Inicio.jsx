@@ -1,3 +1,5 @@
+import Header from '../components/Header'
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useMovimientos } from '../hooks/useMovimientos'
@@ -5,13 +7,6 @@ import MovimientoModal from '../components/MovimientoModal'
 import MovimientoAcciones from '../components/MovimientoAcciones'
 import ConfirmModal from '../components/ConfirmModal'
 import { formatFecha, formatMoney } from '../lib/formatters'
-
-const accesos = [
-  { to: '/historial', label: 'Historial', icono: '🧾' },
-  { to: '/resumen-semanal', label: 'Resumen semanal', icono: '📆' },
-  { to: '/balance-mensual', label: 'Balance mensual', icono: '📊' },
-  { to: '/exportar', label: 'Exportar a Excel', icono: '📤' },
-]
 
 export default function Inicio() {
   const { movimientos, loading, addMovimiento, updateMovimiento, deleteMovimiento } = useMovimientos()
@@ -49,66 +44,34 @@ export default function Inicio() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 text-white p-6 sm:p-8 shadow-lg shadow-brand-900/15 relative">
-        {/* Antes solo se veía en desktop (hidden sm:block); en mobile la
-            fecha no se mostraba. Ahora se ve siempre. */}
-        <p className="absolute top-6 sm:top-8 right-6 sm:right-8 text-xs sm:text-sm font-semibold text-brand-100 capitalize text-right max-w-[45%] sm:max-w-none">
-          {new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        </p>
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-100 mb-2">
-          Tu balance
-        </p>
-        <p className="text-4xl sm:text-5xl font-bold mb-1 tracking-tight">{formatMoney(balance)}</p>
-        <p className="text-sm text-brand-100 mb-6">
-          Tu balance del mes en curso, actualizado en tiempo real.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-          <div className="bg-white/15 rounded-2xl p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-50 mb-1.5">Ingresos del mes</p>
-            <p className="text-xl font-bold text-white">{formatMoney(ingresosMes)}</p>
+    <div className="mx-auto grid w-full max-w-5xl gap-5">
+      <section className="-mx-4 -mt-4 rounded-b-[2rem] bg-[#126840] px-5 pt-4 pb-6 text-white sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-7">
+        <Header portada />
+        <div className="mt-5 grid gap-3 sm:grid-cols-[1.3fr_1fr_1fr]">
+          <div className="rounded-2xl border border-white/20 bg-white/8 p-4">
+            <p className="text-sm font-semibold text-green-50">Saldo acumulado</p>
+            <p className="mt-2 break-words text-3xl font-bold tabular-nums tracking-tight sm:text-4xl">{formatMoney(balance)}</p>
+            <p className="mt-2 text-xs text-green-100">{new Date().toLocaleDateString('es-PE', {day: 'numeric', month: 'long', year: 'numeric'})}</p>
           </div>
-          <div className="bg-white/15 rounded-2xl p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-50 mb-1.5">Egresos del mes</p>
-            <p className="text-xl font-bold text-white">{formatMoney(egresosMes)}</p>
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+            {[['Ingresos del mes', ingresosMes], ['Egresos del mes', egresosMes]].map(([label, monto]) => (
+              <div key={label} className="min-w-0 rounded-2xl border border-white/20 bg-white/8 p-4">
+                <p className="text-sm text-green-50">{label}</p>
+                <p className="mt-2 break-words text-xl font-bold tabular-nums sm:text-2xl">{formatMoney(monto)}</p>
+              </div>
+            ))}
           </div>
         </div>
-
-        {/* Botones siempre dentro de la tarjeta (mobile y desktop), para que
-            nunca queden tapados ni floten sueltos sobre el contenido cuando
-            hay movimientos y la página crece. */}
-        <div className="flex gap-3">
-          <button
-            onClick={() => setModalTipo('ingreso')}
-            className="flex-1 sm:flex-none flex items-center justify-center sm:justify-start gap-2 bg-income-500 hover:bg-income-600 text-white font-semibold px-5 py-3 sm:py-2.5 rounded-xl active:scale-95 transition-all shadow-sm"
-          >
-            <span className="w-5 h-5 rounded-full bg-brand-400 text-white flex items-center justify-center text-sm leading-none">+</span>
-            Nuevo ingreso
-          </button>
-          <button
-            onClick={() => setModalTipo('egreso')}
-            className="flex-1 sm:flex-none flex items-center justify-center sm:justify-start gap-2 bg-loss-500 hover:bg-loss-600 text-white font-semibold px-5 py-3 sm:py-2.5 rounded-xl active:scale-95 transition-all shadow-sm"
-          >
-            <span className="w-5 h-5 rounded-full bg-white/25 text-white flex items-center justify-center text-sm leading-none">−</span>
-            Nuevo egreso
-          </button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button onClick={() => setModalTipo('ingreso')} className="flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-green-900"><ArrowDownLeft size={17} />Nuevo ingreso</button>
+          <button onClick={() => setModalTipo('egreso')} className="flex min-h-11 items-center gap-1.5 rounded-full border border-white/50 px-4 text-sm font-semibold"><ArrowUpRight size={17} />Nuevo egreso</button>
         </div>
-      </div>
+      </section>
 
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            Últimos movimientos
-          </h2>
-          {movimientos.length > 0 && (
-            <Link
-              to="/historial"
-              className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline"
-            >
-              Ver todo
-            </Link>
-          )}
+      <section className="min-w-0 rounded-3xl border border-black/5 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-gray-900">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="font-bold">Últimos movimientos</h2>
+          <Link to="/historial" className="text-sm font-semibold text-brand-700 dark:text-brand-300">Ver todos</Link>
         </div>
         {loading ? (
           <p className="text-gray-500 dark:text-gray-400 text-sm">Cargando...</p>
@@ -117,16 +80,16 @@ export default function Inicio() {
             Aún no tienes movimientos registrados.
           </p>
         ) : (
-          <div className="flex flex-col gap-2 max-h-[340px] overflow-y-auto pr-1">
+          <div className="flex flex-col divide-y divide-gray-100 dark:divide-gray-800">
             {movimientos.slice(0, 10).map((m) => (
               <button
                 key={m.id}
                 onClick={() => setSeleccionado(m)}
-                className="flex items-center justify-between bg-white dark:bg-gray-900 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 rounded-2xl px-4 py-3.5 hover:border-brand-300 dark:hover:border-brand-600 hover:shadow-md transition-all text-left"
+                className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-2 py-3 text-left hover:bg-brand-50 dark:hover:bg-gray-800"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-2 break-words">
                   <span className="text-xl bg-gray-100 dark:bg-gray-800 w-10 h-10 rounded-full flex items-center justify-center shrink-0">{m.categorias?.icono ?? '💰'}</span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
                       {m.categorias?.nombre ?? 'Sin categoría'}
                     </p>
@@ -137,7 +100,7 @@ export default function Inicio() {
                     )}
                   </div>
                 </div>
-                <div className="flex flex-col items-end gap-0.5">
+                <div className="flex min-w-0 flex-col items-end gap-0.5 break-words text-right">
                   <p
                     className={`text-base font-bold ${
                       m.tipo === 'ingreso' ? 'text-brand-600 dark:text-brand-400' : 'text-loss-600 dark:text-loss-400'
@@ -145,7 +108,7 @@ export default function Inicio() {
                   >
                     {m.tipo === 'ingreso' ? '+' : '−'} {formatMoney(Number(m.monto))}
                   </p>
-                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     {formatFecha(m.fecha)}
                   </p>
                 </div>
@@ -153,8 +116,7 @@ export default function Inicio() {
             ))}
           </div>
         )}
-      </div>
-
+      </section>
       {modalTipo && (
         <MovimientoModal
           tipo={modalTipo}
