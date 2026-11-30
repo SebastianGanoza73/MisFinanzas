@@ -1,6 +1,8 @@
+import './cards-layout.css'
 import '@fontsource-variable/plus-jakarta-sans'
 import './fintech-global.css'
 import './mobile-v1.css'
+import './pipo-night.css'
 import {ArrowLeft,Settings} from 'lucide-react'
 import NotificacionesBoton from '../components/NotificacionesBoton'
 import { NavLink, useLocation } from 'react-router-dom'

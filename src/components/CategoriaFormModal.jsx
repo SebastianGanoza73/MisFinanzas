@@ -1,3 +1,4 @@
+import ModalOverlayPortal from './ModalOverlayPortal'
 import { useState, useEffect } from 'react'
 import { fluent, estiloCategoria, normalizar } from './fluentCategorias'
 import { Tag, Utensils, Car, House, ShoppingCart, ShoppingBag, Gamepad2, HeartPulse, GraduationCap, Shirt, Smartphone, PawPrint, Repeat, Briefcase, Wallet, PiggyBank, Plane, Gift, Coffee, Banknote, X, Check } from 'lucide-react'
@@ -31,7 +32,7 @@ export default function CategoriaFormModal({categoria, categorias=[], padre=null
     setLoading(true)
     try {const datos={nombre:n,palabras_clave:[...new Set(palabras.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))].slice(0,30),icono_ui:icono,color,icono:fluent[icono]?.emoji || '🏷️'};if(!categoria)Object.assign(datos,{tipo,parent_id:parent||null,activa:true});const r=await onSave(datos);if(r?.error)throw r.error;onClose()}catch(e){setError(e.message||'No se pudo guardar.')}finally{setLoading(false)}
   }
-  return <div className="fixed inset-0 z-[70] grid place-items-center bg-black/45 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget&&!loading)onClose()}}><form onSubmit={submit} role="dialog" aria-modal="true" aria-label="Formulario de categoría" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 space-y-5 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+  return <ModalOverlayPortal><div className="fixed inset-0 z-[70] grid place-items-center bg-black/45 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget&&!loading)onClose()}}><form onSubmit={submit} role="dialog" aria-modal="true" aria-label="Formulario de categoría" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 space-y-5 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
     <div className="flex items-center justify-between"><h2 className="text-xl font-bold">{categoria?'Editar categoría':(parent||soloSubcategoria)?'Nueva subcategoría':'Nueva categoría'}</h2><button type="button" disabled={loading} onClick={onClose} aria-label="Cerrar"><X/></button></div>
     <label className="block space-y-2 text-sm">Nombre<input autoFocus required maxLength={60} className={field} value={nombre} onChange={e=>setNombre(e.target.value)}/></label>
     <label className="block space-y-2 text-sm">Tipo<select disabled={!!categoria||!!padre} className={field} value={tipo} onChange={e=>{setTipo(e.target.value);setParent('')}}><option value="egreso">Gasto</option><option value="ingreso">Ingreso</option></select></label>
@@ -45,5 +46,5 @@ export default function CategoriaFormModal({categoria, categorias=[], padre=null
     <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-3 dark:bg-gray-800"><CategoriaIcon categoria={{icono_ui:icono,color}}/><span>{nombre||'Vista previa'}</span></div>
     {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
     <div className="flex gap-3"><button type="button" disabled={loading} onClick={onClose} className="flex-1 rounded-xl border border-gray-200 p-3 dark:border-gray-700">Cancelar</button><button disabled={loading} className="flex-1 rounded-xl bg-[#12634D] p-3 font-semibold text-white disabled:opacity-50">{loading?'Guardando...':'Guardar'}</button></div>
-  </form></div>
+  </form></div></ModalOverlayPortal>
 }

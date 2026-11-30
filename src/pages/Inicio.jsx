@@ -1,7 +1,8 @@
+import ModalOverlayPortal from '../components/ModalOverlayPortal'
+import PremiumHeading from '../components/PremiumHeading'
 import PresupuestoMensual from '../components/PresupuestoMensual'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
-import NotificacionesBoton from '../components/NotificacionesBoton'
 import BorderBeam from '../components/BorderBeam'
 import { estiloCategoria } from '../components/fluentCategorias'
 import { fechaLocal, fechaObj, sumarDias, distancia } from '../lib/recordatorios'
@@ -19,7 +20,7 @@ import ConfirmModal from '../components/ConfirmModal'
 import { formatFecha, formatMoney } from '../lib/formatters'
 
 function Emoji({cat={}}){const {key,item,color}=estiloCategoria(cat||{});const [failed,setFailed]=useState(false);useEffect(()=>setFailed(false),[key]);return <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{backgroundColor:color+'20'}}>{failed?<span>{item.emoji}</span>:<img src={`/fluent-emoji/${key}.png`} alt="" className="size-6 object-contain" onError={()=>setFailed(true)}/>}</span>}
-function Dialog({title,onClose,children}){useEffect(()=>{const cb=e=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',cb);return()=>document.removeEventListener('keydown',cb)},[onClose]);return <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl dark:bg-gray-900 sm:rounded-3xl"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button aria-label="Cerrar" onClick={onClose} className="rounded-full bg-gray-100 p-2 dark:bg-gray-800"><X size={18}/></button></div>{children}</section></div>}
+function Dialog({title,onClose,children}){useEffect(()=>{const cb=e=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',cb);return()=>document.removeEventListener('keydown',cb)},[onClose]);return <ModalOverlayPortal><div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl dark:bg-gray-900 sm:rounded-3xl"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button aria-label="Cerrar" onClick={onClose} className="rounded-full bg-gray-100 p-2 dark:bg-gray-800"><X size={18}/></button></div>{children}</section></div></ModalOverlayPortal>}
 
 export default function Inicio() {
   const { movimientos, loading, error, addMovimiento, updateMovimiento, deleteMovimiento } = useMovimientos()
@@ -75,10 +76,10 @@ export default function Inicio() {
     <div className="space-y-5">
       <section className="mf-money-hero mf-inicio-hero rounded-[24px] text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{nombre?`¡Hola, ${nombre}!`:'¡Hola!'}</h1>
+          <PremiumHeading home>{nombre?`¡Hola, ${nombre}!`:'¡Hola!'}</PremiumHeading>
           <div className="relative flex flex-wrap items-center gap-2">
             <button type="button" className={pill} aria-expanded={menu==='period'} onClick={()=>{setMenu(menu==='period'?'':'period');setStart(null);setCalendar(range[1].slice(0,7))}}><CalendarDays size={15}/>Periodo<ChevronDown size={14}/></button>
-            <button type="button" className={pill} onClick={openFilters}><SlidersHorizontal size={15}/>Filtros{filters>0&&<span className="grid size-5 place-items-center rounded-full bg-[#12634D] text-white">{filters}</span>}</button><NotificacionesBoton/>
+            <button type="button" className={pill} onClick={openFilters}><SlidersHorizontal size={15}/>Filtros{filters>0&&<span className="grid size-5 place-items-center rounded-full bg-[#12634D] text-white">{filters}</span>}</button>
             {menu==='period'&&<><button type="button" aria-label="Cerrar calendario" className="fixed inset-0 z-20 cursor-default" onClick={()=>setMenu('')}/><div className="absolute right-0 top-full z-30 mt-2 w-[min(330px,85vw)] rounded-2xl bg-white p-3 text-gray-900 shadow-xl dark:bg-gray-900 dark:text-gray-100"><><div className="grid grid-cols-2 gap-1">{['Hoy','Ayer','Últimos 7 días','Este mes','Mes pasado'].map(p=><button key={p} onClick={()=>choose(p)} className={'rounded-xl p-2 text-xs '+(label===p?'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100':'bg-gray-50 dark:bg-gray-800')}>{p}</button>)}</div><div className="my-3 flex items-center justify-between text-sm font-semibold"><button aria-label="Mes anterior" onClick={()=>changeMonth(-1)}><ChevronLeft size={18}/></button>{fechaObj(calendar+'-01').toLocaleDateString('es-PE',{month:'long',year:'numeric'})}<button aria-label="Mes siguiente" disabled={calendar>=today.slice(0,7)} onClick={()=>changeMonth(1)} className="disabled:opacity-30"><ChevronRight size={18}/></button></div><div className="grid grid-cols-7 gap-1">{['L','M','X','J','V','S','D'].map(d=><span key={d} className="text-center text-xs text-gray-500">{d}</span>)}{Array.from({length:(new Date(cy,cm-1,1).getDay()+6)%7},(_,i)=><span key={'blank'+i}/>)}{Array.from({length:new Date(cy,cm,0).getDate()},(_,i)=>{const s=calendar+'-'+String(i+1).padStart(2,'0');return <button key={s} disabled={s>today} onClick={()=>selectDay(s)} className={'aspect-square rounded-full text-xs disabled:opacity-25 '+(s===start?'bg-[#12634D] text-white':s>=range[0]&&s<=range[1]?'bg-emerald-100 text-emerald-900':'bg-gray-50 dark:bg-gray-800')}>{i+1}</button>})}</div><p className="mt-3 text-center text-xs text-gray-500">{start?'Elige la segunda fecha (máx. 366 días).':'Elige dos fechas para crear un rango.'}</p></></div></>}
           </div>
         </div>

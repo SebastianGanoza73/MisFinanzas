@@ -1,3 +1,5 @@
+import PremiumHeading from '../components/PremiumHeading'
+import AjustesPortal from '../components/AjustesPortal'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { UserRound, SunMoon, Smartphone, ShieldCheck, Bell, ChartPie, CreditCard, Tags, Target, CalendarClock, Download, LogOut, ChevronRight, X, Info, Lock, FileDown, Sparkles } from 'lucide-react'
@@ -5,7 +7,6 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useMode } from '../context/ModeContext'
 import { supabase } from '../lib/supabase'
-import NotificacionesBoton from '../components/NotificacionesBoton'
 import InstallPwaButton from '../components/InstallPwaButton'
 import CategoriasModal from '../components/CategoriasModal'
 import PushConfiguracion from '../components/PushConfiguracion'
@@ -35,8 +36,9 @@ export default function Ajustes(){
   if(modal==='salir'){const r=await signOut();if(r?.error)throw r.error;navigate('/login',{replace:true})}
   setModal(null);setCurrent('');setPassword('');setConfirm('')
  }catch(err){setError(err.message||'No se pudo guardar.')}finally{setBusy(false)}}
+ if(modal==='futuro')return <BankDiagnostic onClose={close}/>
  return <div className="av2">
- <header className="av2-hero"><div className="av2-heading"><h1>Ajustes</h1>{!lite&&<NotificacionesBoton/>}</div><button type="button" className="av2-profile" onClick={()=>open('perfil')}><span className="av2-avatar">{nombre.slice(0,1).toUpperCase()}</span><span className="av2-profile-text"><strong>{nombre}</strong><small>{user?.email}</small></span><ChevronRight size={19}/></button></header>
+ <header className="av2-hero"><div className="av2-heading"><PremiumHeading settings>Ajustes</PremiumHeading></div><button type="button" className="av2-profile" onClick={()=>open('perfil')}><span className="av2-avatar">{nombre.slice(0,1).toUpperCase()}</span><span className="av2-profile-text"><strong>{nombre}</strong><small>{user?.email}</small></span><ChevronRight size={19}/></button></header>
  {notice&&<div role="status" className="av2-notice">{notice}<button type="button" aria-label="Cerrar mensaje" onClick={()=>setNotice('')}><X size={16}/></button></div>}
  <div className="av2-grid"><div className="av2-column">
  <Group title="Preferencias"><Row icon={SunMoon} color="#8153C7" title="Apariencia"><select aria-label="Apariencia" value={theme} onChange={e=>changeTheme(e.target.value)}><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></Row><Row icon={Smartphone} color="#3976C9" title="Modo de uso"><select aria-label="Modo de uso" value={mode} onChange={e=>{if(e.target.value!==mode){toggleMode();navigate('/')}}}><option value="estandar">Estándar</option><option value="lite">Express</option></select></Row></Group>
@@ -48,17 +50,17 @@ export default function Ajustes(){
  <Group title="Sesión"><Row icon={LogOut} color="#DC2626" title="Cerrar sesión" danger onClick={()=>open('salir')}/></Group>
  <Group title="Acerca de"><Row icon={Info} color="#64748B" title="MisFinanzas" onClick={()=>open('acerca')}/></Group>
  </div></div><footer className="av2-footer">MisFinanzas · Tu dinero, tus decisiones.</footer>
- {modal==='categorias'?<CategoriasModal onClose={close}/>:modal&&<div className="av2-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)close()}} onKeyDown={e=>{if(e.key==='Escape')close()}}><section role="dialog" aria-modal="true" aria-labelledby="av2-modal-title" className="av2-modal"><div className="av2-heading"><h2 id="av2-modal-title">{{perfil:'Editar perfil',password:'Cambiar contraseña',avisos:'Preferencias de avisos',privacidad:'Privacidad y seguridad',futuro:'Automatización y PIPO',instalar:'Instalar aplicación',salir:'Cerrar sesión',acerca:'Acerca de MisFinanzas'}[modal]}</h2><button type="button" disabled={busy} onClick={close} aria-label="Cerrar"><X size={20}/></button></div>
+ {modal==='categorias'?<CategoriasModal onClose={close}/>:modal&&<AjustesPortal><div className="av2-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)close()}} onKeyDown={e=>{if(e.key==='Escape')close()}}><section role="dialog" aria-modal="true" aria-labelledby="av2-modal-title" className="av2-modal"><div className="av2-heading"><h2 id="av2-modal-title">{{perfil:'Editar perfil',password:'Cambiar contraseña',avisos:'Preferencias de avisos',privacidad:'Privacidad y seguridad',futuro:'Automatización y PIPO',instalar:'Instalar aplicación',salir:'Cerrar sesión',acerca:'Acerca de MisFinanzas'}[modal]}</h2><button type="button" disabled={busy} onClick={close} aria-label="Cerrar"><X size={20}/></button></div>
  <form onSubmit={save} className="av2-form">
  {modal==='perfil'&&<><label>Nombre<input autoFocus value={name} onChange={e=>setName(e.target.value)} maxLength={60} required/></label><label>Correo electrónico<input value={user?.email||''} readOnly/></label></>}
  {modal==='password'&&<><label>Contraseña actual<input autoFocus type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)} required/></label><label>Nueva contraseña<input type="password" autoComplete="new-password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required/></label><label>Confirmar contraseña<input type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required/></label><p>Si no recuerdas tu contraseña, utiliza la recuperación desde la pantalla de acceso.</p></>}
  {modal==='avisos'&&<><PushConfiguracion user={user}/><p>Las preferencias se guardan en tu cuenta. Los avisos automáticos respetan estas preferencias.</p>{preferencias.map(([k,t])=><label key={k} className="av2-switchrow"><span>{t}</span><input type="checkbox" role="switch" checked={prefs[k]} onChange={e=>setPrefs(p=>({...p,[k]:e.target.checked}))}/></label>)}{prefs.resumen&&<label>Hora preferida<input type="time" required value={prefs.hora} onChange={e=>setPrefs(p=>({...p,hora:e.target.value}))}/></label>}</>}
  {modal==='privacidad'&&<p>Tu sesión y autenticación utilizan Supabase. No ingreses números completos de tarjetas, CVV ni contraseñas bancarias en tus movimientos. La biometría y la eliminación integral de cuenta aún no están disponibles.</p>}
- {modal==='futuro'&&<BankDiagnostic/>}
+ 
  {modal==='futuro'&&<p>La lectura de notificaciones bancarias, el modo manos libres y la memoria de PIPO se incorporarán en próximas fases. Actualmente puedes revisar y aceptar movimientos desde Avisos.</p>}
  {modal==='instalar'&&<InstallPwaButton/>}{modal==='acerca'&&<p>Organiza movimientos, presupuestos, cuentas y metas de ahorro en un solo lugar.</p>}{modal==='salir'&&<p>¿Deseas cerrar tu sesión en este dispositivo?</p>}
  {error&&<p role="alert" className="av2-danger">{error}</p>}
  {['perfil','password','avisos','salir'].includes(modal)?<div className="av2-actions"><button type="button" disabled={busy} onClick={close}>Cancelar</button><button type="submit" disabled={busy} className={modal==='salir'?'av2-red':'av2-primary'}>{busy?'Procesando…':modal==='salir'?'Cerrar sesión':'Guardar cambios'}</button></div>:<button type="button" className="av2-primary" onClick={close}>Entendido</button>}
- </form></section></div>}
+ </form></section></div></AjustesPortal>}
  </div>
 }

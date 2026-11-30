@@ -1,11 +1,43 @@
 import { useEffect, useState } from 'react'
-import { Capacitor, registerPlugin } from '@capacitor/core'
-const native = registerPlugin('BankDiagnostic')
-export default function BankDiagnostic(){
- const [s,setS]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)
- const refresh=async()=>{try{setS(await native.status());setError('')}catch(e){setError(e.message||'Detector no disponible')}}
- useEffect(()=>{if(Capacitor.getPlatform()!=='android')return;refresh();const t=setInterval(refresh,2500);return()=>clearInterval(t)},[])
- if(Capacitor.getPlatform()!=='android')return <p>Disponible únicamente en la aplicación Android.</p>
- async function act(fn){setBusy(true);try{await fn();await refresh()}catch(e){setError(e.message||'No se pudo completar')}finally{setBusy(false)}}
- return <div className="av2-form"><p>Prueba local de Yape. Android concede acceso amplio a notificaciones; MisFinanzas descarta las demás aplicaciones antes de leer su contenido. No se envían datos a Supabase ni se guardan mensajes originales.</p><p>Permiso: {s?.allowed?'Concedido':'Pendiente'} · Detector: {s?.enabled?'Activo':'Desactivado'}</p><button type="button" className="av2-primary" disabled={busy} onClick={()=>act(()=>native.openSettings())}>Abrir permiso de Android</button><button type="button" disabled={busy||!s||(!s.allowed&&!s.enabled)} onClick={()=>act(()=>native.enable({enabled:!s.enabled}))}>{s?.enabled?'Desactivar y limpiar diagnóstico':'Activar prueba local'}</button><p role="status">{s?.result||'Sin eventos'}{s?.lastAt?` · ${new Date(s.lastAt).toLocaleString('es-PE')}`:''}</p>{error&&<p role="alert">{error}</p>}</div>
+import { Capacitor } from '@capacitor/core'
+import { ArrowLeft, ScanLine, ShieldCheck, CheckCircle2, Lock, RefreshCw, History, ChevronRight, Settings2, WifiOff } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
+import { bankNative, syncBank, bankSyncMessage } from '../lib/bankSync'
+import './bank-automation.css'
+
+export default function BankDiagnostic({ onClose }) {
+  const { user } = useAuth()
+  const owner = user?.id
+  const android = Capacitor.getPlatform() === 'android'
+  const [s, setS] = useState(null), [busy,setBusy] = useState(false), [error,setError] = useState(''), [message,setMessage] = useState('')
+  const [online,setOnline] = useState(navigator.onLine)
+  const refresh = async () => { if (!android || !owner) return; setS(await bankNative.status({owner})); setMessage(bankSyncMessage) }
+  useEffect(() => {
+    let alive = true
+    setS(null)
+    const update = async () => { if (!android || !owner) return; try { const next = await bankNative.status({owner}); if(alive){setS(next);setMessage(bankSyncMessage)} } catch { if(alive)setError('Detector no disponible') } }
+    const network = () => setOnline(navigator.onLine)
+    update(); const timer = setInterval(update,2500)
+    window.addEventListener('online',network); window.addEventListener('offline',network); document.addEventListener('visibilitychange',update)
+    return () => {alive=false;clearInterval(timer);window.removeEventListener('online',network);window.removeEventListener('offline',network);document.removeEventListener('visibilitychange',update)}
+  },[owner,android])
+  async function act(fn){setBusy(true);setError('');try{await fn();await refresh()}catch{setError('No se pudo completar la acción. Revisa el permiso o vuelve a abrir la app.')}finally{setBusy(false)}}
+  const active = !!(s?.allowed && s?.enabled)
+  return <section className="mf-bank-page" aria-label="Automatización bancaria">
+    <header className="mf-bank-header"><button type="button" onClick={onClose} aria-label="Volver a Ajustes"><ArrowLeft size={22}/></button><div><h1>Automatización</h1><p>Gestiona tus movimientos automáticos</p></div></header>
+    <div className="mf-bank-hero">
+      <div className="mf-bank-row"><span className="mf-bank-scan"><ScanLine size={25}/></span><div className="mf-bank-grow"><strong>{!android?'Disponible en Android':!s?'Comprobando detector…':active?(s.connected?'Detector operativo':'Esperando conexión'):'Detector pausado'}</strong><small>{active?(s.connected?'Servicio Android conectado':'Android aún no conecta el servicio'):'Detección de ingresos de Yape'}</small></div><button type="button" role="switch" aria-label="Detección automática" aria-checked={active} className={'mf-bank-switch '+(active?'on':'')} disabled={busy||!android||!owner||!s} onClick={()=>act(()=>!s.allowed&&!s.enabled?bankNative.openSettings():bankNative.enable({owner,enabled:!s.enabled}))}><span/></button></div>
+      <div className="mf-bank-stats"><div><small>Por sincronizar</small><b>{s?.queued ?? '—'}</b></div><div><small>Conexión del dispositivo</small><strong>{online?<CheckCircle2 size={17}/>:<WifiOff size={17}/>} {online?'En línea':'Sin conexión'}</strong></div></div>
+    </div>
+    <h2>Aplicaciones financieras</h2><div className="mf-bank-card">
+      {[['Yape','yape','Detección de ingresos'],['Plin','plin','Próximamente'],['BCP','bcp','Próximamente']].map(([name,cls,description],i)=><div className="mf-bank-row mf-bank-item" key={name}><span className={'mf-bank-brand '+cls}>{name}</span><div className="mf-bank-grow"><strong>{name}</strong><small>{description}</small></div>{i===0?<CheckCircle2 size={21} className="mf-bank-green"/>:<Lock size={18} className="mf-bank-muted"/>}</div>)}
+    </div>
+    <h2>Actividad</h2><div className="mf-bank-card">
+      <div className="mf-bank-row mf-bank-item"><History size={21} className="mf-bank-green"/><div className="mf-bank-grow"><strong>Última detección</strong><small>{s?.result||'Sin eventos'}{s?.lastAt?` · ${new Date(s.lastAt).toLocaleString('es-PE')}`:''}</small></div></div>
+      <button type="button" className="mf-bank-row mf-bank-item mf-bank-action" disabled={busy||!android||!owner||!s} onClick={()=>act(syncBank)}><RefreshCw size={21}/><span className="mf-bank-grow">Sincronizar ahora</span><ChevronRight size={18}/></button>
+      {message&&<p className="mf-bank-message" role="status">{message}</p>}{error&&<p className="mf-bank-error" role="alert">{error}</p>}
+    </div>
+    <div className="mf-bank-privacy mf-bank-row"><ShieldCheck size={25}/><div className="mf-bank-grow"><strong>Privacidad desde el dispositivo</strong><small>Solo se envían importe, fecha e identificador. Nunca el mensaje original ni códigos de seguridad.</small></div></div>
+    <details className="mf-bank-card mf-bank-details"><summary><Settings2 size={19}/> Privacidad, permisos y diagnóstico</summary><p>Android concede acceso amplio a notificaciones. El detector filtra Yape. La sincronización requiere abrir MisFinanzas con una sesión válida. No se detectan egresos de Yape sin notificación.</p><p>Permiso: {s?.allowed?'Concedido':'Pendiente'} · Detector: {active?'Activo':'Pausado'}</p><p>Servicio Android: {s?.connected?'Conectado':'No conectado'}</p><button type="button" disabled={!android||busy||!active||s?.connected} onClick={()=>act(()=>bankNative.reconnect())}>Reconectar detector</button><button type="button" disabled={!android||busy} onClick={()=>act(()=>bankNative.openSettings())}>Abrir permiso de Android</button><button type="button" className="mf-bank-delete" disabled={busy||!s?.queued} onClick={()=>{if(window.confirm('¿Eliminar los ingresos locales aún no sincronizados? Esta acción no se puede deshacer.'))act(()=>bankNative.clearPending({owner}))}}>Limpiar cola local</button><small>Los movimientos ya enviados a Avisos no se eliminan.</small></details>
+  </section>
 }

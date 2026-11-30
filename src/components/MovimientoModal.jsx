@@ -1,3 +1,4 @@
+import ModalOverlayPortal from './ModalOverlayPortal'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
@@ -65,7 +66,7 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
   const esIngreso = tipo === 'ingreso'
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in">
+    <ModalOverlayPortal><div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in">
       <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl shadow-black/10 p-7 sm:p-8 max-h-[90dvh] overflow-y-auto animate-scale-in">
         <div className="flex items-center gap-3 mb-6">
           <span className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl shrink-0 ${
@@ -167,6 +168,6 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
           </div>
         </form>
       </div>
-    </div>
+    </div></ModalOverlayPortal>
   )
 }

@@ -1,8 +1,9 @@
+import ModalOverlayPortal from './ModalOverlayPortal'
 import { formatFecha, formatMoney } from '../lib/formatters'
 
 export default function MovimientoAcciones({ movimiento, onClose, onEdit, onDelete }) {
   return (
-    <div
+    <ModalOverlayPortal><div
       className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
@@ -51,6 +52,6 @@ export default function MovimientoAcciones({ movimiento, onClose, onEdit, onDele
           </button>
         </div>
       </div>
-    </div>
+    </div></ModalOverlayPortal>
   )
 }
