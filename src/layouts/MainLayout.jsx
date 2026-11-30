@@ -1,6 +1,7 @@
+import '@fontsource-variable/plus-jakarta-sans'
+import './fintech-global.css'
 import { NavLink, useLocation } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
-import Header from '../components/Header'
 import BottomNav from '../components/BottomNav'
 
 export default function MainLayout({ children }) {
@@ -12,12 +13,11 @@ export default function MainLayout({ children }) {
           vive en BottomNav, ya no hay drawer de hamburguesa. */}
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
-        {location.pathname !== '/' && <Header />}
         {/* key={pathname} fuerza a React a remontar el <main> en cada
             cambio de ruta, así la animación de entrada se dispara cada
             vez en vez de solo la primera carga. pb-24 en mobile deja
             espacio para que el BottomNav fijo no tape el contenido. */}
-        <main key={location.pathname} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8 animate-page-in">
+        <main key={location.pathname} className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-24 lg:px-7 lg:pt-4 animate-page-in">
           {['/resumen-semanal', '/balance-mensual'].includes(location.pathname) && (
             <nav aria-label="Periodo de análisis" className="mb-4 flex gap-1 rounded-2xl bg-white p-1 dark:bg-gray-900 sm:max-w-xs">
               {[['/resumen-semanal', 'Semana'], ['/balance-mensual', 'Mes']].map(([to, label]) => (

@@ -1,267 +1,83 @@
-import { Link } from 'react-router-dom'
-import { Download } from 'lucide-react'
-import { useState, useMemo } from 'react'
-import { useMovimientos } from '../hooks/useMovimientos'
-import { useCategorias } from '../hooks/useCategorias'
-import { formatFecha, formatMoney } from '../lib/formatters'
+import {useState,useEffect,useMemo,useCallback,useRef} from 'react'
+import {Search, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, CircleHelp, Download, Plus, Pencil, Trash2, Wallet, X, ArrowDownLeft, ArrowUpRight} from 'lucide-react'
+import {supabase} from '../lib/supabase'
+import {useAuth} from '../context/AuthContext'
+import {useCategorias} from '../hooks/useCategorias'
+import {formatMoney,formatFecha} from '../lib/formatters'
+import {rangoRapido} from '../lib/dinero'
+import {estiloCategoria,normalizar} from '../components/fluentCategorias'
 import MovimientoModal from '../components/MovimientoModal'
-import MovimientoAcciones from '../components/MovimientoAcciones'
-import ConfirmModal from '../components/ConfirmModal'
+import NotificacionesBoton from '../components/NotificacionesBoton'
+import './movimientos-v2.css'
 
-// Meses para el filtro rápido "de qué mes" (además del rango desde/hasta).
-const MESES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-]
-
-export default function Historial() {
-  const { movimientos, loading, updateMovimiento, deleteMovimiento } = useMovimientos()
-  const { categorias } = useCategorias()
-
-  const [desde, setDesde] = useState('')
-  const [hasta, setHasta] = useState('')
-  const [tipo, setTipo] = useState('todos')
-  const [categoriaId, setCategoriaId] = useState('todas')
-  const [mes, setMes] = useState('todos')
-  const [showFiltros, setShowFiltros] = useState(false)
-
-  const [seleccionado, setSeleccionado] = useState(null)
-  const [editando, setEditando] = useState(null)
-  const [borrando, setBorrando] = useState(null)
-
-  const filtrados = useMemo(() => {
-    return movimientos.filter((m) => {
-      if (desde && m.fecha < desde) return false
-      if (hasta && m.fecha > hasta) return false
-      if (tipo !== 'todos' && m.tipo !== tipo) return false
-      if (categoriaId !== 'todas' && m.categoria_id !== categoriaId) return false
-      if (mes !== 'todos' && String(new Date(m.fecha + 'T12:00:00').getMonth()) !== mes) return false
-      return true
-    })
-  }, [movimientos, desde, hasta, tipo, categoriaId, mes])
-
-  const confirmarBorrado = async () => {
-    await deleteMovimiento(borrando.id)
-    setBorrando(null)
-  }
-
-  const limpiarFiltros = () => {
-    setDesde('')
-    setHasta('')
-    setTipo('todos')
-    setCategoriaId('todas')
-    setMes('todos')
-  }
-
-  const filtrosActivos = [
-    desde, hasta,
-    tipo !== 'todos', categoriaId !== 'todas', mes !== 'todos',
-  ].filter(Boolean).length
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-between items-center gap-3"><h1 className="text-xl font-bold">Movimientos</h1><Link to="/exportar" className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm dark:border-gray-700"><Download size={17}/>Exportar</Link></div>
-
-      <button
-        onClick={() => setShowFiltros(true)}
-        className="flex items-center justify-between bg-white dark:bg-gray-900 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 rounded-2xl px-4 py-3.5 hover:border-brand-300 dark:hover:border-brand-600 transition-all active:scale-[0.99]"
-      >
-        <span className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
-          🔍 Filtros
-          {filtrosActivos > 0 && (
-            <span className="w-5 h-5 flex items-center justify-center text-xs font-bold rounded-full bg-brand-600 text-white">
-              {filtrosActivos}
-            </span>
-          )}
-        </span>
-        <span className="text-gray-400 dark:text-gray-500">›</span>
-      </button>
-
-      {showFiltros && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in"
-          onMouseDown={(e) => e.target === e.currentTarget && setShowFiltros(false)}
-        >
-          <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl shadow-black/10 p-6 sm:p-7 max-h-[85vh] overflow-y-auto animate-scale-in">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Filtros</h2>
-              <button
-                onClick={() => setShowFiltros(false)}
-                aria-label="Cerrar"
-                className="w-9 h-9 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300 font-bold text-lg leading-none transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-4">
-              <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400">Categoría</label>
-                <select
-                  value={categoriaId}
-                  onChange={(e) => setCategoriaId(e.target.value)}
-                  className="w-full mt-1.5 px-3.5 py-3 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-                >
-                  <option value="todas">Todas</option>
-                  {categorias.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.icono} {c.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-gray-500 dark:text-gray-400">Mes</label>
-                  <select
-                    value={mes}
-                    onChange={(e) => setMes(e.target.value)}
-                    className="w-full mt-1.5 px-3.5 py-3 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-                  >
-                    <option value="todos">Todos</option>
-                    {MESES.map((m, i) => (
-                      <option key={m} value={String(i)}>{m}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs text-gray-500 dark:text-gray-400">Tipo</label>
-                  <select
-                    value={tipo}
-                    onChange={(e) => setTipo(e.target.value)}
-                    className="w-full mt-1.5 px-3.5 py-3 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-                  >
-                    <option value="todos">Todos</option>
-                    <option value="ingreso">Ingreso</option>
-                    <option value="egreso">Egreso</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs text-gray-500 dark:text-gray-400">Desde</label>
-                  <input
-                    type="date"
-                    value={desde}
-                    onChange={(e) => setDesde(e.target.value)}
-                    className="w-full mt-1.5 px-3.5 py-3 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-gray-500 dark:text-gray-400">Hasta</label>
-                  <input
-                    type="date"
-                    value={hasta}
-                    onChange={(e) => setHasta(e.target.value)}
-                    className="w-full mt-1.5 px-3.5 py-3 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-2 mt-1">
-                <button
-                  onClick={limpiarFiltros}
-                  className="flex-1 py-3 rounded-xl text-sm font-semibold border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition-all"
-                >
-                  Limpiar
-                </button>
-                <button
-                  onClick={() => setShowFiltros(false)}
-                  className="flex-1 py-3 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 active:scale-95 transition-all shadow-sm"
-                >
-                  Filtrar
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div>
-        <p className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-3">
-          Movimientos {!loading && `(${filtrados.length})`}
-        </p>
-
-        {loading ? (
-          <p className="text-gray-500 dark:text-gray-400 text-sm">Cargando...</p>
-        ) : filtrados.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500 dark:text-gray-400 text-sm">
-              {movimientos.length === 0
-                ? 'Aún no tienes movimientos registrados.'
-                : 'No hay movimientos que coincidan con los filtros.'}
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2 max-h-[340px] overflow-y-auto pr-1">
-            {filtrados.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => setSeleccionado(m)}
-                className="flex items-center justify-between bg-white dark:bg-gray-900 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 rounded-2xl px-4 py-3.5 hover:border-brand-300 dark:hover:border-brand-600 hover:shadow-md transition-all text-left"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-xl shrink-0">{m.categorias?.icono ?? '💰'}</span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                      {m.categorias?.nombre ?? 'Sin categoría'}
-                    </p>
-                    {m.descripcion && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                        {m.descripcion}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-0.5 shrink-0">
-                  <p
-                    className={`text-base font-bold ${
-                      m.tipo === 'ingreso' ? 'text-brand-600 dark:text-brand-400' : 'text-loss-600 dark:text-loss-400'
-                    }`}
-                  >
-                    {m.tipo === 'ingreso' ? '+' : '−'} {formatMoney(m.monto)}
-                  </p>
-                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {formatFecha(m.fecha)}
-                  </p>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {seleccionado && (
-        <MovimientoAcciones
-          movimiento={seleccionado}
-          onClose={() => setSeleccionado(null)}
-          onEdit={() => {
-            setEditando(seleccionado)
-            setSeleccionado(null)
-          }}
-          onDelete={() => {
-            setBorrando(seleccionado)
-            setSeleccionado(null)
-          }}
-        />
-      )}
-
-      {editando && (
-        <MovimientoModal
-          tipo={editando.tipo}
-          movimiento={editando}
-          onClose={() => setEditando(null)}
-          onSave={(cambios) => updateMovimiento(editando.id, cambios)}
-        />
-      )}
-
-      {borrando && (
-        <ConfirmModal
-          title="Eliminar movimiento"
-          message={`¿Seguro que quieres eliminar "${borrando.categorias?.nombre ?? 'este movimiento'}" por ${formatMoney(borrando.monto)}?`}
-          onConfirm={confirmarBorrado}
-          onCancel={() => setBorrando(null)}
-        />
-      )}
-    </div>
-  )
+const PAGE=25
+const emptyFilters={cats:[],accounts:[]}
+const periods=['Hoy','Ayer','Últimos 7 días','Este mes','Mes pasado','Todo']
+const pill='mf-mov-pill'
+function Icono({cat}){
+ const {key,item,color}=estiloCategoria(cat||{});const [failed,setFailed]=useState(false)
+ useEffect(()=>setFailed(false),[key])
+ return <span className="mf-mov-emoji" style={{background:color+'20'}}>{failed?item.emoji:<img src={`/fluent-emoji/${key}.png`} alt="" onError={()=>setFailed(true)} loading="lazy"/>}</span>
+}
+function Dialog({title,children,onClose,busy=false}){
+ const ref=useRef(null)
+ useEffect(()=>{const el=ref.current;el.showModal();return()=>{if(el.open)el.close()}},[])
+ return <dialog ref={ref} onCancel={e=>{e.preventDefault();if(!busy)onClose()}} onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose()}} className="mf-mov-dialog"><div className="p-5 sm:p-6"><div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-lg font-bold">{title}</h2><button type="button" disabled={busy} onClick={onClose} aria-label="Cerrar" className="mf-mov-icon"><X size={18}/></button></div>{children}</div></dialog>
+}
+export default function Historial(){
+ const {user}=useAuth();const uid=user?.id
+ const {categorias,loading:catLoading,error:catError}=useCategorias()
+ const [rows,setRows]=useState([]),[accounts,setAccounts]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
+ const [tipo,setTipo]=useState('todos'),[query,setQuery]=useState(''),[period,setPeriod]=useState('Este mes'),[range,setRange]=useState(()=>rangoRapido('Este mes'))
+ const [filters,setFilters]=useState(emptyFilters),[draft,setDraft]=useState(emptyFilters),[draftRange,setDraftRange]=useState(range),[catSearch,setCatSearch]=useState('')
+ const [dialog,setDialog]=useState(null),[form,setForm]=useState(null),[selected,setSelected]=useState([]),[page,setPage]=useState(0),[busy,setBusy]=useState(false),[dest,setDest]=useState(''),[notice,setNotice]=useState(''),[modalError,setModalError]=useState('')
+ const sequence=useRef(0)
+ const refresh=useCallback(async()=>{
+  if(!uid)return;const token=++sequence.current;setLoading(true);setError('')
+  try{
+   const list=[];let offset=0
+   while(true){const r=await supabase.from('movimientos').select('*').eq('user_id',uid).order('fecha',{ascending:false}).order('created_at',{ascending:false}).order('id').range(offset,offset+499);if(r.error)throw r.error;if(token!==sequence.current)return;list.push(...r.data);if(r.data.length<500)break;offset+=500}
+   const a=await supabase.from('cuentas').select('id,nombre,entidad,color,activa').eq('user_id',uid).order('nombre');if(a.error)throw a.error
+   if(token===sequence.current){setRows(list);setAccounts(a.data||[])}
+  }catch(e){if(token===sequence.current)setError(e.message||'No se pudieron cargar los movimientos.')}finally{if(token===sequence.current)setLoading(false)}
+ },[uid])
+ useEffect(()=>{setRows([]);setAccounts([]);setSelected([]);refresh();return()=>{sequence.current++}},[refresh])
+ const catMap=useMemo(()=>new Map(categorias.map(c=>[c.id,c])),[categorias]),accMap=useMemo(()=>new Map(accounts.map(a=>[a.id,a])),[accounts])
+ const filtered=useMemo(()=>{
+  const ids=new Set(filters.cats);let changed=true;while(changed){changed=false;for(const c of categorias)if(ids.has(c.parent_id)&&!ids.has(c.id)){ids.add(c.id);changed=true}}
+  const q=normalizar(query.trim());return rows.filter(m=>{const c=catMap.get(m.categoria_id),a=accMap.get(m.cuenta_id);return (tipo==='todos'||m.tipo===tipo)&&(!range[0]||m.fecha>=range[0])&&(!range[1]||m.fecha<=range[1])&&(!ids.size||ids.has(m.categoria_id||'sin'))&&(!filters.accounts.length||filters.accounts.includes(m.cuenta_id||'sin'))&&(!q||normalizar([m.comercio,m.descripcion,c?.nombre,a?.nombre,a?.entidad,m.monto,Number(m.monto).toFixed(2)].join(' ')).includes(q))})
+ },[rows,catMap,accMap,categorias,filters,query,range,tipo])
+ useEffect(()=>{setPage(0);setSelected([])},[query,range,tipo,filters])
+ const maxPage=Math.max(0,Math.ceil(filtered.length/PAGE)-1),currentPage=Math.min(page,maxPage),visible=filtered.slice(currentPage*PAGE,(currentPage+1)*PAGE)
+ const ids=selected.filter(id=>filtered.some(m=>m.id===id)),picked=filtered.filter(m=>ids.includes(m.id)),sameType=picked.length>0&&picked.every(m=>m.tipo===picked[0].tipo)
+ const totals=filtered.reduce((a,m)=>{a[m.tipo]=(a[m.tipo]||0)+Number(m.monto||0);return a},{ingreso:0,egreso:0})
+ const toggle=(key,id)=>setDraft(d=>({...d,[key]:d[key].includes(id)?d[key].filter(x=>x!==id):[...d[key],id]}))
+ function open(name){setModalError('');setDialog(name)}
+ function choosePeriod(p){setPeriod(p);setRange(p==='Todo'?['','']:rangoRapido(p));setDialog(null)}
+ function selectPage(checked){setSelected(old=>checked?[...new Set([...old,...visible.map(m=>m.id)])]:old.filter(id=>!visible.some(m=>m.id===id)))}
+ function askDelete(list){setSelected(list);open('delete')}
+ async function saveMovement(payload){if(!uid)return {error:new Error('Inicia sesión.')};const q=form?.movimiento?supabase.from('movimientos').update(payload).eq('id',form.movimiento.id).eq('user_id',uid):supabase.from('movimientos').insert({...payload,user_id:uid});const r=await q.select('id').single();if(!r.error){await refresh();setNotice('Movimiento guardado')}return {error:r.error}}
+ async function mutate(action){if(!uid||busy||!ids.length)return;setBusy(true);setModalError('');try{if(ids.length>100)throw Error('Selecciona como máximo 100 movimientos por operación.');if(action==='category'&&(!sameType||!categorias.some(c=>c.id===dest&&c.tipo===picked[0].tipo&&c.activa!==false)))throw Error('Elige una categoría activa del mismo tipo.');let q=action==='delete'?supabase.from('movimientos').delete():supabase.from('movimientos').update({categoria_id:dest});const r=await q.eq('user_id',uid).in('id',ids).select('id');if(r.error)throw r.error;setNotice(`${r.data.length} movimiento(s) ${action==='delete'?'eliminados':'actualizados'}.`);setSelected([]);setDialog(null);await refresh()}catch(e){setModalError(e.message)}finally{setBusy(false)}}
+ async function exportExcel(){if(busy||!filtered.length)return;setBusy(true);setError('');try{const {default:ExcelJS}=await import('exceljs');const book=new ExcelJS.Workbook(),sheet=book.addWorksheet('Movimientos');sheet.columns=[{header:'Comercio',key:'comercio',width:28},{header:'Categoría',key:'categoria',width:25},{header:'Tipo',key:'tipo',width:12},{header:'Monto PEN',key:'monto',width:16},{header:'Cuenta',key:'cuenta',width:24},{header:'Fecha',key:'fecha',width:15},{header:'Descripción',key:'descripcion',width:40}];sheet.addRows(filtered.map(m=>({comercio:m.comercio||'',categoria:catMap.get(m.categoria_id)?.nombre||'Sin categoría',tipo:m.tipo,monto:Number(m.monto),cuenta:accMap.get(m.cuenta_id)?.nombre||'Sin cuenta',fecha:m.fecha,descripcion:m.descripcion||''})));sheet.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};sheet.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF12634D'}};sheet.getColumn('monto').numFmt='0.00';sheet.views=[{state:'frozen',ySplit:1}];const buf=await book.xlsx.writeBuffer();const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='MisFinanzas-movimientos.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const title=m=>m.comercio?.trim()||catMap.get(m.categoria_id)?.nombre||'Movimiento'
+ const catLabel=m=>catMap.get(m.categoria_id)?.nombre||'Sin categoría'
+ const accountLabel=m=>accMap.get(m.cuenta_id)?.nombre||'Sin cuenta'
+ const amount=m=><strong className={m.tipo==='ingreso'?'text-emerald-700 dark:text-emerald-300':'mf-mov-amount'}>{m.tipo==='ingreso'?'+':'−'} {formatMoney(m.monto)}</strong>
+ const actions=m=><div className="flex justify-end gap-1"><button disabled={busy} onClick={()=>setForm({tipo:m.tipo,movimiento:m})} aria-label={`Editar ${title(m)}`} className="mf-mov-icon"><Pencil size={16}/></button><button disabled={busy} onClick={()=>askDelete([m.id])} aria-label={`Eliminar ${title(m)}`} className="mf-mov-icon hover:!text-red-600"><Trash2 size={16}/></button></div>
+ const allPage=visible.length>0&&visible.every(m=>ids.includes(m.id))
+ const check=m=><input type="checkbox" aria-label={`Seleccionar ${title(m)}`} checked={ids.includes(m.id)} onChange={e=>setSelected(old=>e.target.checked?[...new Set([...old,m.id])]:old.filter(id=>id!==m.id))}/>
+ return <div className="mf-mov space-y-4"><header className="mf-mov-hero"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-[22px] font-bold tracking-tight">Movimientos</h1><div className="flex flex-wrap items-center gap-2"><button className={pill} onClick={()=>{setDraftRange(range);open('period')}}><CalendarDays size={15}/>{period==='Este mes'?'Periodo':period}<ChevronDown size={14}/></button><button className={pill} aria-label="Filtros" onClick={()=>{setDraft({cats:[...filters.cats],accounts:[...filters.accounts]});setCatSearch('');open('filters')}}><SlidersHorizontal size={17}/>{filters.cats.length+filters.accounts.length||''}</button><button className={pill} aria-label="Ayuda" onClick={()=>open('help')}><CircleHelp size={17}/></button><button className={pill} disabled={busy||loading||!filtered.length} onClick={exportExcel} aria-label="Exportar Excel"><Download size={17}/></button><button className={pill} aria-label="Nuevo movimiento" onClick={()=>open('new')}><Plus size={20}/></button><NotificacionesBoton/></div></div><div className="mt-4 flex flex-col gap-3 sm:flex-row"><div className="mf-mov-tabs">{[['todos','Todos'],['egreso','Gastos'],['ingreso','Ingresos']].map(([v,l])=><button key={v} aria-pressed={tipo===v} onClick={()=>setTipo(v)}>{l}</button>)}</div><label className="mf-mov-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar comercio, categoría, cuenta o monto" aria-label="Buscar movimientos"/>{query&&<button onClick={()=>setQuery('')} aria-label="Limpiar búsqueda"><X size={16}/></button>}</label></div></header>
+ <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm"><span>Gastos <b>{formatMoney(totals.egreso)}</b></span><span>Ingresos <b className="text-emerald-700 dark:text-emerald-300">{formatMoney(totals.ingreso)}</b></span><span className="ml-auto text-xs text-gray-500">{filtered.length} movimientos · PEN</span></div>
+ {(error||catError)&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{error||catError.message}<button className="ml-2 underline" onClick={refresh}>Reintentar</button></p>}{notice&&<div role="status" className="flex items-center justify-between rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{notice}<button onClick={()=>setNotice('')} aria-label="Cerrar aviso"><X size={16}/></button></div>}
+ <section className="mf-mov-panel">{ids.length>0&&<div className="flex flex-wrap items-center gap-2 border-b border-gray-100 p-3 text-xs dark:border-gray-800"><b>{ids.length} seleccionados</b>{ids.length>100&&<span>Máximo 100 por operación.</span>}<button className="mf-mov-secondary" onClick={()=>setSelected([])}>Deseleccionar</button><button className="mf-mov-secondary" disabled={busy||!sameType} onClick={()=>{setDest('');open('category')}}>Cambiar categoría</button><button className="mf-mov-secondary text-red-600" disabled={busy} onClick={()=>open('delete')}>Eliminar</button></div>}
+ {loading||catLoading?<p className="p-10 text-center text-sm text-gray-500">Cargando movimientos…</p>:!filtered.length?<div className="flex min-h-60 flex-col items-center justify-center gap-3 p-6 text-center"><span className="grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-800"><Wallet size={25}/></span><b>No hay movimientos para mostrar</b><p className="text-sm text-gray-500">Cambia los filtros o registra un movimiento.</p><button className="mf-mov-primary" onClick={()=>open('new')}>Añadir movimiento</button></div>:<><div className="hidden overflow-x-auto lg:block"><table className="mf-mov-table"><thead><tr><th><input type="checkbox" aria-label="Seleccionar página" checked={allPage} onChange={e=>selectPage(e.target.checked)}/></th>{['Comercio','Categoría','Monto','Cuenta','Fecha','Descripción',''].map((v,i)=><th key={i}>{v}</th>)}</tr></thead><tbody>{visible.map(m=>{const cat=catMap.get(m.categoria_id),{color}=estiloCategoria(cat||{});return <tr key={m.id} data-selected={ids.includes(m.id)}><td>{check(m)}</td><td><div className="flex items-center gap-2"><Icono cat={cat}/><b className="max-w-40 truncate" title={title(m)}>{title(m)}</b></div></td><td><span className="mf-mov-tag" style={{background:color+'20',color}}>{catLabel(m)}</span></td><td className="whitespace-nowrap">{amount(m)}</td><td><span className="flex items-center gap-1.5"><Wallet size={14} className="text-gray-400"/>{accountLabel(m)}</span></td><td className="whitespace-nowrap">{formatFecha(m.fecha)}{m.created_at&&<small className="block text-gray-500" title="Hora de registro">{new Date(m.created_at).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}</small>}</td><td><span className="block max-w-32 truncate text-gray-500" title={m.descripcion||''}>{m.descripcion||'—'}</span></td><td>{actions(m)}</td></tr>})}</tbody></table></div><div className="lg:hidden"><div className="flex items-center gap-2 p-3 text-xs"><input type="checkbox" checked={allPage} onChange={e=>selectPage(e.target.checked)}/>Seleccionar página</div>{visible.map(m=><article key={m.id} className="flex gap-2 border-t border-gray-100 p-3 dark:border-gray-800">{check(m)}<Icono cat={catMap.get(m.categoria_id)}/><div className="min-w-0 flex-1"><div className="flex justify-between gap-2 text-sm"><b className="truncate">{title(m)}</b>{amount(m)}</div><p className="text-xs text-gray-500">{catLabel(m)} · {accountLabel(m)}</p><p className="text-xs text-gray-500">{formatFecha(m.fecha)}</p><p className="truncate text-xs text-gray-500">{m.descripcion}</p>{actions(m)}</div></article>)}</div><footer className="flex flex-wrap items-center justify-between gap-2 p-4 text-xs text-gray-500"><span>{currentPage===maxPage?'Has llegado al final de tus movimientos':`${currentPage*PAGE+1}–${Math.min((currentPage+1)*PAGE,filtered.length)} de ${filtered.length}`}</span><div className="flex items-center gap-2"><button className="mf-mov-icon" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)} aria-label="Página anterior"><ChevronLeft size={18}/></button>{currentPage+1} / {maxPage+1}<button className="mf-mov-icon" disabled={currentPage===maxPage} onClick={()=>setPage(currentPage+1)} aria-label="Página siguiente"><ChevronRight size={18}/></button></div></footer></>}</section>
+ {dialog&&<Dialog title={{period:'Seleccionar periodo',filters:'Filtros',new:'Nuevo movimiento',help:'Acerca de Movimientos',delete:'Eliminar movimientos',category:'Cambiar categoría'}[dialog]} busy={busy} onClose={()=>setDialog(null)}>
+ {dialog==='period'&&<><div className="grid grid-cols-2 gap-2">{periods.map(p=><button key={p} className={period===p?'mf-mov-primary':'mf-mov-secondary'} onClick={()=>choosePeriod(p)}>{p}</button>)}</div><div className="mt-5 grid grid-cols-2 gap-2">{['Desde','Hasta'].map((l,i)=><label key={l} className="text-xs font-semibold">{l}<input type="date" className="mf-mov-field mt-1" value={draftRange[i]} onChange={e=>setDraftRange(r=>r.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div><button className="mf-mov-primary mt-4 w-full" disabled={!draftRange[0]||!draftRange[1]||draftRange[0]>draftRange[1]} onClick={()=>{setRange(draftRange);setPeriod('Personalizado');setDialog(null)}}>Aplicar rango</button></>}
+ {dialog==='filters'&&<><button className="mb-3 text-sm text-emerald-700 dark:text-emerald-300" onClick={()=>setDraft({cats:[],accounts:[]})}>Limpiar todo</button><h3 className="font-semibold">Categorías</h3><input className="mf-mov-field my-2" placeholder="Buscar categoría" value={catSearch} onChange={e=>setCatSearch(e.target.value)}/><div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto">{[...categorias,{id:'sin',nombre:'Sin categoría'}].filter(c=>normalizar(c.nombre).includes(normalizar(catSearch))).map(c=><button key={c.id} aria-pressed={draft.cats.includes(c.id)} className={'mf-mov-chip '+(draft.cats.includes(c.id)?'is-active':'')} onClick={()=>toggle('cats',c.id)}>{c.nombre}</button>)}</div><h3 className="mt-5 font-semibold">Cuentas y tarjetas</h3><div className="mt-2 max-h-40 space-y-2 overflow-y-auto">{[...accounts,{id:'sin',nombre:'Sin cuenta'}].map(a=><label key={a.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.accounts.includes(a.id)} onChange={()=>toggle('accounts',a.id)}/>{a.nombre}{a.activa===false?' (archivada)':''}</label>)}</div><button className="mf-mov-primary mt-5 w-full" onClick={()=>{setFilters(draft);setDialog(null)}}>Aplicar filtros</button></>}
+ {dialog==='new'&&<div className="grid gap-2">{[['egreso','Registrar gasto',ArrowUpRight],['ingreso','Registrar ingreso',ArrowDownLeft]].map(([t,l,I])=><button key={t} className="mf-mov-secondary flex items-center gap-2" onClick={()=>{setDialog(null);setForm({tipo:t})}}><I size={18}/>{l}</button>)}</div>}
+ {dialog==='help'&&<p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">Consulta y filtra tus ingresos y gastos registrados. El archivo Excel incluye todos los resultados del filtro, no solo la página visible. La hora mostrada corresponde al registro del movimiento. Los pagos de tarjeta y las reservas de ahorro no se vuelven a contar como gastos.</p>}
+ {dialog==='delete'&&<><p className="text-sm">Eliminarás {ids.length} movimiento(s). Esta acción modifica tus estadísticas y no se puede deshacer.</p><button disabled={busy} className="mt-5 w-full rounded-full bg-red-600 p-3 text-sm font-semibold text-white disabled:opacity-50" onClick={()=>mutate('delete')}>{busy?'Eliminando…':'Confirmar eliminación'}</button></>}
+ {dialog==='category'&&<><p className="mb-3 text-sm">Reasignar {ids.length} movimiento(s) a una categoría del mismo tipo.</p><select className="mf-mov-field" value={dest} onChange={e=>setDest(e.target.value)}><option value="">Selecciona categoría</option>{categorias.filter(c=>sameType&&c.tipo===picked[0].tipo&&c.activa!==false).map(c=><option key={c.id} value={c.id}>{c.nombre}</option>)}</select><button disabled={busy||!dest||!sameType} className="mf-mov-primary mt-4 w-full" onClick={()=>mutate('category')}>Guardar cambios</button></>}{modalError&&<p role="alert" className="mt-3 text-sm text-red-600">{modalError}</p>}</Dialog>}
+ {form&&<MovimientoModal tipo={form.tipo} movimiento={form.movimiento} onClose={()=>setForm(null)} onSave={saveMovement}/>}
+ </div>
 }

@@ -1,0 +1,2 @@
+.mf-inicio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}.mf-inicio-hero .mf-inicio-card{min-height:142px;padding:14px 16px}.mf-inicio-hero .mf-inicio-card h2{font-size:14px}.mf-inicio-card button{cursor:pointer}.mf-inicio-hero .mf-inicio-card[data-selected=true]{border-color:#b6e6d5b0}
+@media(max-width:767px){.mf-inicio-grid{grid-template-columns:1fr;gap:10px}.mf-inicio-hero .mf-inicio-card{min-height:0;padding:13px 15px}}

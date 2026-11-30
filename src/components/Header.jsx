@@ -1,3 +1,4 @@
+import NotificacionesBoton from './NotificacionesBoton'
 import { Link, useLocation } from 'react-router-dom'
 import { useRef } from 'react'
 import { Bell, Settings, X } from 'lucide-react'
@@ -17,7 +18,7 @@ const titulos = {
 export default function Header({ portada = false }) {
   const { pathname } = useLocation()
   const { mode } = useMode()
-  const titulo = mode === 'lite' && pathname !== '/ajustes' ? 'Modo Express' : pathname === '/metas-ahorro' ? '' : titulos[pathname]
+  const titulo = mode === 'lite' && pathname !== '/ajustes' ? 'Modo Express' : titulos[pathname]
 
   const { user } = useAuth()
   const nombre = (user?.user_metadata?.display_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0]
@@ -30,10 +31,10 @@ export default function Header({ portada = false }) {
         {portada ? (nombre ? `¡Hola, ${nombre}!` : '¡Hola!') : titulo}
       </h1>
       <div className="flex gap-2">
-        <button type="button" className={boton} aria-label="Ver notificaciones" aria-haspopup="dialog" onClick={() => dialogo.current.showModal()}>
+        {portada ? <NotificacionesBoton/> : <button type="button" className={boton} aria-label="Ver notificaciones" aria-haspopup="dialog" onClick={() => dialogo.current.showModal()}>
           <Bell size={20} aria-hidden="true" />
-        </button>
-        <Link to="/ajustes" aria-label="Abrir ajustes" className={boton}><Settings size={20} aria-hidden="true" /></Link>
+        </button>}
+        {!portada && <Link to="/ajustes" aria-label="Abrir ajustes" className={boton}><Settings size={20} aria-hidden="true" /></Link>}
       </div>
       <dialog ref={dialogo} aria-labelledby="titulo-notificaciones" className="fixed inset-0 m-auto w-[min(92vw,24rem)] rounded-3xl bg-white p-6 text-gray-900 shadow-xl backdrop:bg-black/40 dark:bg-gray-900 dark:text-white">
         <div className="flex items-center justify-between">

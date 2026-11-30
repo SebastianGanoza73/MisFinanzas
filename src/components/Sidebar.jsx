@@ -9,10 +9,10 @@ export default function Sidebar() {
     { to: '/', label: 'Inicio', Icon: House },
     { to: '/mi-dinero', label: 'Mi dinero', Icon: Wallet },
     { to: '/cuentas', label: 'Cuentas', Icon: CreditCard },
-    { to: '/historial', label: 'Movimientos', Icon: ArrowLeftRight },
     { to: '/presupuestos', label: 'Presupuestos', Icon: ChartPie },
-    { to: '/categorias', label: 'Categorías', Icon: Tags },
     { to: '/metas-ahorro', label: 'Metas', Icon: Target },
+    { to: '/categorias', label: 'Categorías', Icon: Tags },
+    { to: '/historial', label: 'Movimientos', Icon: ArrowLeftRight },
     { to: '/recordatorios', label: 'Avisos', Icon: BellRing },
     { to: '/ajustes', label: 'Ajustes', Icon: Settings },
   ]
