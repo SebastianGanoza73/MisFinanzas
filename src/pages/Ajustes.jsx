@@ -9,6 +9,7 @@ import NotificacionesBoton from '../components/NotificacionesBoton'
 import InstallPwaButton from '../components/InstallPwaButton'
 import CategoriasModal from '../components/CategoriasModal'
 import PushConfiguracion from '../components/PushConfiguracion'
+import BankDiagnostic from '../components/BankDiagnostic'
 import './ajustes-v2.css'
 
 const defaults = { aprobaciones: true, recordatorios: true, presupuesto: true, metas: true, resumen: false, consejos: false, hora: '21:00' }
@@ -53,6 +54,7 @@ export default function Ajustes(){
  {modal==='password'&&<><label>Contraseña actual<input autoFocus type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)} required/></label><label>Nueva contraseña<input type="password" autoComplete="new-password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required/></label><label>Confirmar contraseña<input type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required/></label><p>Si no recuerdas tu contraseña, utiliza la recuperación desde la pantalla de acceso.</p></>}
  {modal==='avisos'&&<><PushConfiguracion user={user}/><p>Las preferencias se guardan en tu cuenta. Los avisos automáticos respetan estas preferencias.</p>{preferencias.map(([k,t])=><label key={k} className="av2-switchrow"><span>{t}</span><input type="checkbox" role="switch" checked={prefs[k]} onChange={e=>setPrefs(p=>({...p,[k]:e.target.checked}))}/></label>)}{prefs.resumen&&<label>Hora preferida<input type="time" required value={prefs.hora} onChange={e=>setPrefs(p=>({...p,hora:e.target.value}))}/></label>}</>}
  {modal==='privacidad'&&<p>Tu sesión y autenticación utilizan Supabase. No ingreses números completos de tarjetas, CVV ni contraseñas bancarias en tus movimientos. La biometría y la eliminación integral de cuenta aún no están disponibles.</p>}
+ {modal==='futuro'&&<BankDiagnostic/>}
  {modal==='futuro'&&<p>La lectura de notificaciones bancarias, el modo manos libres y la memoria de PIPO se incorporarán en próximas fases. Actualmente puedes revisar y aceptar movimientos desde Avisos.</p>}
  {modal==='instalar'&&<InstallPwaButton/>}{modal==='acerca'&&<p>Organiza movimientos, presupuestos, cuentas y metas de ahorro en un solo lugar.</p>}{modal==='salir'&&<p>¿Deseas cerrar tu sesión en este dispositivo?</p>}
  {error&&<p role="alert" className="av2-danger">{error}</p>}

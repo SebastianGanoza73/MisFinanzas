@@ -1,4 +1,7 @@
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+ kotlin { jvmToolchain(21) }
 
 android {
     namespace = "com.misfinanzas.app"
