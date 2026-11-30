@@ -28,6 +28,7 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
   const [monto, setMonto] = useState(movimiento?.monto?.toString() ?? '')
   const [categoriaId, setCategoriaId] = useState(movimiento?.categoria_id ?? '')
   const [descripcion, setDescripcion] = useState(movimiento?.descripcion ?? '')
+  const [comercio, setComercio] = useState(movimiento?.comercio ?? '')
   const [fecha, setFecha] = useState(
     movimiento?.fecha ?? fechaInicial ?? getFechaLocal()
   )
@@ -49,6 +50,7 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
       categoria_id: categoriaId || null,
       cuenta_id: cuentaId || null,
       descripcion,
+      comercio: comercio.trim() || null,
       fecha,
     })
 
@@ -126,6 +128,10 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
             />
           </label>
 
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            {tipo === 'egreso' ? 'Comercio (opcional)' : 'Origen del ingreso (opcional)'}
+            <input type="text" maxLength={120} value={comercio} onChange={e=>setComercio(e.target.value)} placeholder="Ej. supermercado, Uber..." className="rounded-xl border border-gray-200 bg-transparent p-3 dark:border-gray-700" />
+          </label>
           {!ocultarFecha && (
             <label className="flex flex-col gap-1.5">
               <span className="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Fecha</span>
