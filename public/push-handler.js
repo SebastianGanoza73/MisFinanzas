@@ -1,4 +1,4 @@
-const mfPaths = new Set(['/','/recordatorios','/presupuestos','/metas-ahorro','/mi-dinero'])
+const mfPaths = new Set(['/','/recordatorios','/recordatorios?tab=aprobaciones','/presupuestos','/metas-ahorro','/mi-dinero'])
 self.addEventListener('push', event => {
   let p; try { p = event.data?.json() } catch { p = null }
   const isEvent = p?.type === 'event'
