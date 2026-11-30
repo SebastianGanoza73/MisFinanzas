@@ -1,220 +1,32 @@
-import Header from '../components/Header'
-import { useState, useMemo, useRef } from 'react'
-import { useMovimientos } from '../hooks/useMovimientos'
-import { formatMoney, getFechaLocal } from '../lib/formatters'
+import {useState,useEffect,useCallback} from 'react'
+import {Link,useLocation} from 'react-router-dom'
+import {ArrowDownLeft,ArrowUpRight,Settings,ChevronLeft,ChevronRight,CalendarDays,Bell,RefreshCw} from 'lucide-react'
+import {useAuth} from '../context/AuthContext'
+import {supabase} from '../lib/supabase'
+import {formatMoney,getFechaLocal} from '../lib/formatters'
+import {useAvisos} from '../hooks/useAvisos'
 import MovimientoModal from '../components/MovimientoModal'
-import MovimientoAcciones from '../components/MovimientoAcciones'
-import ConfirmModal from '../components/ConfirmModal'
-import { CalendarDays } from 'lucide-react'
+import Recordatorios from './Recordatorios'
+import './express-v2.css'
 
-function toISO(date) {
-  return getFechaLocal(date)
-}
-
-export default function ModoLite() {
-  const { movimientos, loading, addMovimiento, updateMovimiento, deleteMovimiento } = useMovimientos()
-
-  const [fecha, setFecha] = useState(() => toISO(new Date()))
-  const [modalTipo, setModalTipo] = useState(null)
-  const [seleccionado, setSeleccionado] = useState(null)
-  const [editando, setEditando] = useState(null)
-  const [borrando, setBorrando] = useState(null)
-
-  const fechaInputRef = useRef(null)
-
-  const { balance, movimientosDelDia } = useMemo(() => {
-    let balance = 0
-    const delDia = []
-
-    movimientos.forEach((m) => {
-      if (m.fecha <= fecha) {
-        balance += m.tipo === 'ingreso' ? Number(m.monto) : -Number(m.monto)
-      }
-      if (m.fecha === fecha) delDia.push(m)
-    })
-
-    return { balance, movimientosDelDia: delDia }
-  }, [movimientos, fecha])
-
-  const fechaFormateada = new Date(fecha + 'T12:00:00').toLocaleDateString('es-PE', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-
-  const esHoy = fecha === toISO(new Date())
-
-  // Retroceder / avanzar un día con la fecha, con la misma animación
-  // suave de entrada que el resto de la app (animate-page-in vía key).
-  const cambiarDia = (delta) => {
-    const actual = new Date(fecha + 'T12:00:00')
-    actual.setDate(actual.getDate() + delta)
-    setFecha(toISO(actual))
-  }
-
-  const confirmarBorrado = async () => {
-    await deleteMovimiento(borrando.id)
-    setBorrando(null)
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col">
-      <Header />
-
-      <main className="flex-1 flex flex-col items-center px-4 py-6 sm:py-8 gap-6 pb-28">
-        <div key={fecha} className="w-full max-w-sm md:max-w-3xl flex flex-col gap-6 animate-page-in">
-          <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:items-start md:gap-6">
-            <div className="flex flex-col gap-5">
-              {/* Fecha con flechas para retroceder/avanzar de día */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => cambiarDia(-1)}
-                  aria-label="Día anterior"
-                  className="w-11 h-11 shrink-0 rounded-2xl bg-white dark:bg-gray-900 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 flex items-center justify-center text-lg font-bold text-gray-500 dark:text-gray-400 active:scale-90 transition-transform"
-                >
-                  ‹
-                </button>
-
-                <div className="relative flex-1 cursor-pointer" onClick={() => fechaInputRef.current?.showPicker?.()}>
-                  <div className="w-full bg-white dark:bg-gray-900 rounded-2xl py-5 px-4 flex items-center justify-center gap-2 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800">
-                    <CalendarDays
-                      size={21}
-                      aria-hidden="true"
-                      className="shrink-0 text-brand-600 dark:text-brand-400"
-                    />
-
-                    <span className="flex min-w-0 flex-col items-start">
-                      <span className="text-xs font-medium text-brand-700 dark:text-brand-300">
-                        Elegir fecha
-                      </span>
-                      <span className="text-sm font-bold leading-tight text-gray-900 dark:text-gray-100 sm:text-lg">
-                        {fechaFormateada}
-                      </span>
-                    </span>
-                  </div>
-                  <input
-                    ref={fechaInputRef}
-                    type="date"
-                    value={fecha}
-                    onChange={(e) => setFecha(e.target.value)}
-                    className="absolute inset-0 opacity-0 pointer-events-none"
-                  />
-                </div>
-
-                <button
-                  onClick={() => cambiarDia(1)}
-                  aria-label="Día siguiente"
-                  className="w-11 h-11 shrink-0 rounded-2xl bg-white dark:bg-gray-900 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 flex items-center justify-center text-lg font-bold text-gray-500 dark:text-gray-400 active:scale-90 transition-transform"
-                >
-                  ›
-                </button>
-              </div>
-
-              {!esHoy && (
-                <button
-                  onClick={() => setFecha(toISO(new Date()))}
-                  className="text-base text-brand-600 dark:text-brand-400 font-bold underline self-center"
-                >
-                  Volver a hoy
-                </button>
-              )}
-
-              <div className="w-full bg-gradient-to-br from-brand-600 to-brand-800 rounded-3xl py-8 px-6 flex flex-col items-center gap-1.5 shadow-lg shadow-brand-900/25">
-                <span className="font-semibold text-sm text-brand-100 uppercase tracking-widest">Saldo</span>
-                <span className={`text-5xl font-extrabold tracking-tight ${balance < 0 ? 'text-rose-100' : 'text-white'}`}>
-                  {formatMoney(balance)}
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-base font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300 mb-3">
-                Movimientos de este día
-              </p>
-
-              {loading ? (
-                <p className="text-lg text-gray-500">Cargando...</p>
-              ) : movimientosDelDia.length === 0 ? (
-                <div className="text-center py-10 bg-white dark:bg-gray-900 rounded-2xl shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800">
-                  <p className="text-base font-medium text-gray-500 dark:text-gray-400">Sin movimientos este día</p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {movimientosDelDia.map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => setSeleccionado(m)}
-                      className="flex items-center justify-between bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl px-5 py-4 hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-md active:scale-[0.99] transition-all shadow-sm shadow-gray-200/60 dark:shadow-none"
-                    >
-                      <span className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                        {m.categorias?.nombre ?? 'Sin categoría'}
-                      </span>
-                      <span className={`text-xl font-extrabold ${m.tipo === 'ingreso' ? 'text-brand-600 dark:text-brand-400' : 'text-loss-600 dark:text-loss-400'}`}>
-                        {m.tipo === 'ingreso' ? '+' : '−'} {formatMoney(m.monto)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </main>
-
-      {/* Botones de Ingreso/Gasto fijos abajo: más rápido de alcanzar
-          con el pulgar y se ve más "app", como pidió el cliente. */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-100 dark:border-gray-800 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <div className="w-full max-w-sm md:max-w-3xl mx-auto flex gap-3">
-          <button
-            onClick={() => setModalTipo('ingreso')}
-            className="flex-1 bg-brand-50 dark:bg-brand-900/20 rounded-2xl py-4 flex items-center justify-center gap-2 font-bold text-lg text-brand-700 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/30 active:scale-[0.97] transition-all border border-brand-200 dark:border-brand-900/60"
-          >
-            <span className="w-7 h-7 rounded-full bg-brand-100 dark:bg-brand-900/50 flex items-center justify-center text-sm">➕</span>
-            Ingreso
-          </button>
-
-          <button
-            onClick={() => setModalTipo('egreso')}
-            className="flex-1 bg-loss-50 dark:bg-loss-900/20 rounded-2xl py-4 flex items-center justify-center gap-2 font-bold text-lg text-loss-700 dark:text-loss-400 hover:bg-loss-100 dark:hover:bg-loss-900/30 active:scale-[0.97] transition-all border border-loss-200 dark:border-loss-900/60"
-          >
-            <span className="w-7 h-7 rounded-full bg-loss-100 dark:bg-loss-900/50 flex items-center justify-center text-sm">➖</span>
-            Gasto
-          </button>
-        </div>
-      </div>
-
-      {modalTipo && (
-        <MovimientoModal tipo={modalTipo} fechaInicial={fecha} ocultarFecha onClose={() => setModalTipo(null)} onSave={addMovimiento} />
-      )}
-
-      {seleccionado && (
-        <MovimientoAcciones
-          movimiento={seleccionado}
-          onClose={() => setSeleccionado(null)}
-          onEdit={() => {
-            setEditando(seleccionado)
-            setSeleccionado(null)
-          }}
-          onDelete={() => {
-            setBorrando(seleccionado)
-            setSeleccionado(null)
-          }}
-        />
-      )}
-
-      {editando && (
-        <MovimientoModal tipo={editando.tipo} movimiento={editando} onClose={() => setEditando(null)} onSave={(cambios) => updateMovimiento(editando.id, cambios)} />
-      )}
-
-      {borrando && (
-        <ConfirmModal
-          title="Eliminar movimiento"
-          message={`¿Seguro que quieres eliminar "${borrando.categorias?.nombre ?? 'este movimiento'}" por ${formatMoney(borrando.monto)}?`}
-          onConfirm={confirmarBorrado}
-          onCancel={() => setBorrando(null)}
-        />
-      )}
-
-    </div>
-  )
+export default function ModoLite(){
+ const {user}=useAuth(), {pathname}=useLocation(), {total}=useAvisos()
+ const [fecha,setFecha]=useState(()=>getFechaLocal()),[rows,setRows]=useState([]),[summary,setSummary]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[modal,setModal]=useState(null),[page,setPage]=useState(0),[more,setMore]=useState(false)
+ const uid=user?.id, mes=fecha.slice(0,7)+'-01', next=new Date(Number(fecha.slice(0,4)),Number(fecha.slice(5,7)),1), fin=getFechaLocal(next)
+ const cargar=useCallback(async()=>{
+  if(!uid)return;setLoading(true);setError('')
+  try{
+   const all=[]; for(let offset=0;;offset+=500){const {data,error}=await supabase.from('movimientos').select('id,tipo,monto').eq('user_id',uid).gte('fecha',mes).lt('fecha',fin).order('id').range(offset,offset+499);if(error)throw error;all.push(...data);if(data.length<500)break}
+   const result=await supabase.from('movimientos').select('*,categorias(nombre,icono)').eq('user_id',uid).eq('fecha',fecha).order('created_at',{ascending:false}).order('id').range(page*15,page*15+15);if(result.error)throw result.error
+   setSummary(all.reduce((s,m)=>({...s,[m.tipo]: (s[m.tipo]||0)+Number(m.monto)}),{ingreso:0,egreso:0}));setRows(result.data.slice(0,15));setMore(result.data.length>15)
+  }catch(e){setError(e.message);setSummary(null);setRows([]);setMore(false)}finally{setLoading(false)}
+ },[uid,mes,fin,fecha,page]);useEffect(()=>{cargar()},[cargar]);useEffect(()=>{function refresh(){if(document.visibilityState==='visible')cargar()}document.addEventListener('visibilitychange',refresh);return()=>document.removeEventListener('visibilitychange',refresh)},[cargar])
+ const day=(delta)=>{const d=new Date(fecha+'T12:00:00');d.setDate(d.getDate()+delta);setPage(0);setFecha(getFechaLocal(d))}
+ const save=async(values)=>{const query=modal?.movimiento?supabase.from('movimientos').update(values).eq('id',modal.movimiento.id).eq('user_id',uid):supabase.from('movimientos').insert({...values,user_id:uid});const {error}=await query;if(!error)await cargar();return {error}}
+ const remove=async()=>{if(!modal?.movimiento||!window.confirm('¿Eliminar este movimiento de tus finanzas?'))return;const {error}=await supabase.from('movimientos').delete().eq('id',modal.movimiento.id).eq('user_id',uid);if(error)setError(error.message);else{setModal(null);await cargar()}}
+ const avisos=pathname==='/recordatorios'
+ return <div className="express-shell"><main className="express-main">
+ <header className="express-hero"><div className="express-top"><div><p className="express-kicker">Modo Express</p><h1>{avisos?'Tus avisos':'Mi dinero'}</h1></div><div className="express-tools"><Link to="/recordatorios" aria-label={`Avisos: ${total} pendientes`}><Bell size={23}/>{total>0&&<span className="express-badge">{total>99?'99+':total}</span>}</Link><Link to="/ajustes" aria-label="Ajustes"><Settings size={23}/></Link></div></div>{!avisos&&<><p>Resultado de {new Date(mes+'T12:00:00').toLocaleDateString('es-PE',{month:'long',year:'numeric'})}</p><strong className="express-amount">{summary&&!loading?formatMoney(summary.ingreso-summary.egreso):'—'}</strong><small>No es el saldo de tu banco.</small><div className="express-totals"><div>Recibiste<strong>{summary&&!loading?formatMoney(summary.ingreso):'—'}</strong></div><div>Gastaste<strong>{summary&&!loading?formatMoney(summary.egreso):'—'}</strong></div></div></>}</header>
+ {avisos?<Recordatorios/>:<><div className="express-actions"><button onClick={()=>setModal({tipo:'ingreso'})}><ArrowDownLeft size={30}/><span>Recibí dinero<small>Registrar ingreso</small></span></button><button onClick={()=>setModal({tipo:'egreso'})}><ArrowUpRight size={30}/><span>Gasté dinero<small>Registrar gasto</small></span></button></div><Link className="express-notice" to="/recordatorios?tab=aprobaciones"><Bell size={25}/><span><strong>{total?`${total} movimientos por revisar`:'Tus avisos'}</strong><small>Revisa pagos y movimientos pendientes</small></span><ChevronRight/></Link><section className="express-panel"><div className="express-section-title"><h2>Actividad del día</h2><button onClick={cargar} aria-label="Actualizar" disabled={loading}><RefreshCw size={20}/></button></div><div className="express-date"><button onClick={()=>day(-1)} aria-label="Día anterior"><ChevronLeft/></button><label><CalendarDays size={19}/><input type="date" aria-label="Fecha de actividad" value={fecha} onChange={e=>{if(e.target.value){setFecha(e.target.value);setPage(0)}}}/></label><button onClick={()=>day(1)} aria-label="Día siguiente"><ChevronRight/></button></div>{fecha!==getFechaLocal()&&<button className="express-textbutton" onClick={()=>{setFecha(getFechaLocal());setPage(0)}}>Volver a hoy</button>}{error&&<p role="alert" className="express-error">{error}</p>}{loading?<p role="status">Cargando movimientos…</p>:!rows.length?<p className="express-empty">No hay movimientos en este día.</p>:<div>{rows.map(m=><button className="express-row" key={m.id} onClick={()=>setModal({tipo:m.tipo,movimiento:m,details:true})}><span className="express-row-icon">{m.categorias?.icono|| (m.tipo==='ingreso'?'↙':'↗')}</span><span><strong>{m.comercio||m.categorias?.nombre||'Movimiento'}</strong><small>{m.categorias?.nombre||'Sin categoría'}</small></span><strong className={m.tipo==='ingreso'?'express-positive':'express-negative'}>{m.tipo==='ingreso'?'+':'−'} {formatMoney(m.monto)}</strong></button>)}</div>}{(page>0||more)&&<div className="express-pages"><button disabled={!page} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>{page+1}</span><button disabled={!more} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div>}</section></>}
+ </main><nav className="express-nav" aria-label="Navegación Express"><Link to="/" aria-current={!avisos?'page':undefined}>Inicio</Link><Link to="/recordatorios" aria-current={avisos?'page':undefined}>Avisos {total>0?`(${total})`:''}</Link><Link to="/ajustes">Ajustes</Link></nav>{modal?.details?<div className="express-overlay" role="dialog" aria-modal="true" aria-label="Opciones del movimiento"><div className="express-panel"><h2>{modal.movimiento.comercio||'Movimiento'}</h2><p>{formatMoney(modal.movimiento.monto)}</p><button onClick={()=>setModal({...modal,details:false})}>Editar movimiento</button><button className="express-negative" onClick={remove}>Eliminar movimiento</button><button onClick={()=>setModal(null)}>Cerrar</button></div></div>:modal&&<MovimientoModal tipo={modal.tipo} movimiento={modal.movimiento} fechaInicial={fecha} onClose={()=>setModal(null)} onSave={save}/>}</div>
 }
