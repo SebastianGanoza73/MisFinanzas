@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { Download } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { useMovimientos } from '../hooks/useMovimientos'
 import { useCategorias } from '../hooks/useCategorias'
@@ -58,6 +60,7 @@ export default function Historial() {
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex justify-between items-center gap-3"><h1 className="text-xl font-bold">Movimientos</h1><Link to="/exportar" className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm dark:border-gray-700"><Download size={17}/>Exportar</Link></div>
 
       <button
         onClick={() => setShowFiltros(true)}

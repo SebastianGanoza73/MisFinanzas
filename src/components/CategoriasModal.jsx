@@ -1,152 +1,27 @@
-import { useState, useEffect } from 'react'
-import { useCategorias } from '../hooks/useCategorias'
-import ConfirmModal from './ConfirmModal'
-import CategoriaFormModal from './CategoriaFormModal'
+import {useState,useEffect} from 'react'
+import {Plus,Pencil,Search,X,Archive,RotateCcw} from 'lucide-react'
+import {useCategorias} from '../hooks/useCategorias'
+import CategoriaFormModal,{CategoriaIcon} from './CategoriaFormModal'
 
-export default function CategoriasModal({ onClose }) {
-  const { categorias, addCategoria, updateCategoria, deleteCategoria } = useCategorias()
-  const [formAbierto, setFormAbierto] = useState(false)
-  const [editando, setEditando] = useState(null)
-  const [borrando, setBorrando] = useState(null)
-
-  useEffect(() => {
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !formAbierto && !borrando) onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose, formAbierto, borrando])
-
-  // Antes esto comparaba con un ref al contenido y se rompía apenas
-  // había un modal anidado encima (editar categoría, confirmar borrado):
-  // cualquier click ahí "burbujeaba" hasta este backdrop y lo cerraba
-  // todo de golpe. Comparar target === currentTarget es a prueba de eso:
-  // solo cierra si el click fue literalmente sobre el fondo oscuro.
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) onClose()
-  }
-
-  const handleGuardar = async (payload) => {
-    return editando ? updateCategoria(editando.id, payload) : addCategoria(payload)
-  }
-
-  const handleEdit = (cat) => {
-    setEditando(cat)
-    setFormAbierto(true)
-  }
-
-  const handleNueva = () => {
-    setEditando(null)
-    setFormAbierto(true)
-  }
-
-  const confirmarBorrado = async () => {
-    await deleteCategoria(borrando.id)
-    setBorrando(null)
-  }
-
-  const ingresos = categorias.filter((c) => c.tipo === 'ingreso').sort((a, b) => a.nombre.localeCompare(b.nombre))
-  const egresos = categorias.filter((c) => c.tipo === 'egreso').sort((a, b) => a.nombre.localeCompare(b.nombre))
-
-  const renderFila = (cat) => (
-    <div
-      key={cat.id}
-      className="flex items-center justify-between px-3.5 py-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-    >
-      <div className="flex items-center gap-3 min-w-0">
-        <span className="w-10 h-10 rounded-xl bg-white dark:bg-gray-900 flex items-center justify-center text-lg shrink-0 shadow-sm shadow-gray-200/60 dark:shadow-none">
-          {cat.icono}
-        </span>
-        <span className="text-base font-medium text-gray-900 dark:text-gray-100 truncate">{cat.nombre}</span>
-      </div>
-      <div className="flex gap-2 shrink-0">
-        <button
-          onClick={() => handleEdit(cat)}
-          aria-label={`Editar ${cat.nombre}`}
-          className="w-11 h-11 flex items-center justify-center rounded-xl text-xl text-gray-500 hover:text-brand-600 hover:bg-brand-50 dark:text-gray-400 dark:hover:text-brand-400 dark:hover:bg-brand-900/20 transition-all active:scale-90"
-        >
-          ✏️
-        </button>
-        <button
-          onClick={() => setBorrando(cat)}
-          aria-label={`Eliminar ${cat.nombre}`}
-          className="w-11 h-11 flex items-center justify-center rounded-xl text-xl text-gray-500 hover:text-red-600 hover:bg-red-50 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-all active:scale-90"
-        >
-          🗑️
-        </button>
-      </div>
-    </div>
-  )
-
-  return (
-    <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in"
-      onMouseDown={handleBackdropClick}
-    >
-      <div
-        className="w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl shadow-black/10 p-7 max-h-[85vh] overflow-y-auto animate-scale-in"
-      >
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Gestionar categorías</h2>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleNueva}
-              aria-label="Nueva categoría"
-              className="w-10 h-10 flex items-center justify-center rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xl leading-none transition-all active:scale-90 shadow-sm"
-            >
-              +
-            </button>
-            <button
-              onClick={onClose}
-              aria-label="Cerrar"
-              className="w-10 h-10 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300 font-bold text-xl leading-none transition-colors"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-6">
-          <div>
-            <p className="text-sm font-semibold uppercase text-brand-600 dark:text-brand-400 mb-2.5">Ingresos</p>
-            <div className="flex flex-col gap-2">
-              {ingresos.length > 0 ? (
-                ingresos.map(renderFila)
-              ) : (
-                <p className="text-sm text-gray-400 dark:text-gray-500">Sin categorías de ingreso</p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold uppercase text-red-500 dark:text-red-400 mb-2.5">Egresos</p>
-            <div className="flex flex-col gap-2">
-              {egresos.length > 0 ? (
-                egresos.map(renderFila)
-              ) : (
-                <p className="text-sm text-gray-400 dark:text-gray-500">Sin categorías de egreso</p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {formAbierto && (
-        <CategoriaFormModal
-          categoria={editando}
-          onClose={() => setFormAbierto(false)}
-          onSave={handleGuardar}
-        />
-      )}
-
-      {borrando && (
-        <ConfirmModal
-          title="Eliminar categoría"
-          message={`¿Eliminar "${borrando.nombre}"? Los movimientos que la usan quedarán sin categoría.`}
-          onConfirm={confirmarBorrado}
-          onCancel={() => setBorrando(null)}
-        />
-      )}
-    </div>
-  )
+export function GestorCategorias({onClose}) {
+  const {categorias,loading,error,addCategoria,updateCategoria}=useCategorias()
+  const [filtro,setFiltro]=useState('todos')
+  const [buscar,setBuscar]=useState('')
+  const [archivadas,setArchivadas]=useState(false)
+  const [form,setForm]=useState(null)
+  const [ocupado,setOcupado]=useState(false)
+  const [mensaje,setMensaje]=useState('')
+  useEffect(()=>{if(!onClose)return;const fn=e=>{if(e.key==='Escape'&&!form&&!ocupado)onClose()};document.addEventListener('keydown',fn);return ()=>document.removeEventListener('keydown',fn)},[onClose,form,ocupado])
+  const match=c=>c.nombre.toLowerCase().includes(buscar.trim().toLowerCase())
+  const visible=c=>archivadas||c.activa!==false
+  const padres=categorias.filter(c=>!c.parent_id&&visible(c)&&(filtro==='todos'||c.tipo===filtro)&&(match(c)||categorias.some(h=>h.parent_id===c.id&&visible(h)&&match(h))))
+  async function estado(c){if(ocupado)return;setOcupado(true);setMensaje('');try{const r=await updateCategoria(c.id,{activa:c.activa===false});if(r.error)throw r.error}catch(e){setMensaje(e.message)}finally{setOcupado(false)}}
+  function fila(c,padre){return <div key={c.id} className="flex items-center gap-3 rounded-xl p-2"><CategoriaIcon categoria={c}/><div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{c.nombre}</p><p className="text-xs text-gray-500">{c.activa===false?'Desactivada':padre?.activa===false?'Principal desactivada':padre?'Subcategoría':c.tipo==='ingreso'?'Ingreso':'Gasto'}</p></div><button aria-label={'Editar '+c.nombre} onClick={()=>setForm({categoria:c})} className="p-2 text-gray-500"><Pencil size={17}/></button><button disabled={ocupado} aria-label={(c.activa===false?'Restaurar ':'Desactivar ')+c.nombre} onClick={()=>estado(c)} className="p-2 text-gray-500">{c.activa===false?<RotateCcw size={17}/>:<Archive size={17}/>}</button></div>}
+  return <div className="space-y-4 text-gray-900 dark:text-gray-100"><div className="flex items-center gap-2"><div className="relative flex-1"><Search size={18} className="absolute left-3 top-3 text-gray-400"/><input aria-label="Buscar categorías" placeholder="Buscar categorías..." value={buscar} onChange={e=>setBuscar(e.target.value)} className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-2 text-sm dark:border-gray-700 dark:bg-gray-900"/></div><button onClick={()=>setForm({})} className="flex items-center gap-1 rounded-xl bg-[#12634D] p-3 text-sm font-semibold text-white"><Plus size={18}/>Nueva</button>{onClose&&<button aria-label="Cerrar" onClick={onClose}><X/></button>}</div>
+  <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">{[['todos','Todas'],['egreso','Gastos'],['ingreso','Ingresos']].map(([v,l])=><button key={v} onClick={()=>setFiltro(v)} className={'rounded-lg px-3 py-2 text-xs '+(filtro===v?'bg-white font-semibold shadow-sm dark:bg-gray-700':'text-gray-500')}>{l}</button>)}</div><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={archivadas} onChange={e=>setArchivadas(e.target.checked)}/>Mostrar desactivadas</label></div>
+  {(error||mensaje)&&<p role="alert" className="text-sm text-red-600">{mensaje||error.message}</p>}
+  {loading?<p className="p-4 text-sm text-gray-500">Cargando...</p>:<div className={'grid gap-3 '+(!onClose?'lg:grid-cols-2':'')}>{padres.map(c=><article key={c.id} className="rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">{fila(c)}{categorias.filter(h=>h.parent_id===c.id&&visible(h)).map(h=><div key={h.id} className="ml-5 border-l border-gray-200 pl-2 dark:border-gray-700">{fila(h,c)}</div>)}<button disabled={c.activa===false} onClick={()=>setForm({padre:c})} className="flex items-center gap-1 p-2 text-xs font-medium text-emerald-700 dark:text-emerald-400 disabled:opacity-40"><Plus size={14}/>Añadir subcategoría</button></article>)}{!padres.length&&<p className="p-4 text-sm text-gray-500">No hay categorías para mostrar.</p>}</div>}
+  {form&&<CategoriaFormModal categoria={form.categoria} padre={form.padre} categorias={categorias} onClose={()=>setForm(null)} onSave={datos=>form.categoria?updateCategoria(form.categoria.id,datos):addCategoria(datos)}/>}
+  </div>
 }
+export default function CategoriasModal({onClose}){return <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><div className="max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 dark:bg-gray-900"><h2 className="mb-4 text-xl font-bold">Gestionar categorías</h2><GestorCategorias onClose={onClose}/></div></div>}

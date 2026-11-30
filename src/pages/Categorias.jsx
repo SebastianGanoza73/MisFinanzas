@@ -1,0 +1,3 @@
+import {Tags} from 'lucide-react'
+import {GestorCategorias} from '../components/CategoriasModal'
+export default function Categorias(){return <div className="space-y-5"><header className="flex items-center justify-between rounded-[24px] bg-[#12634D] p-6 text-white"><div><h1 className="text-2xl font-bold">Categorías</h1><p className="mt-1 text-sm text-white/80">Organiza tus ingresos y gastos.</p></div><Tags size={26} strokeWidth={1.65}/></header><GestorCategorias/></div>}
