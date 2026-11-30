@@ -1,3 +1,6 @@
+import SessionGate from '../components/SessionGate'
+import { nativeAndroid } from '../lib/nativeSession'
+// mf-session-v214
 import { createContext, useContext, useEffect, useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -229,7 +232,7 @@ export function AuthProvider({ children }) {
       data: listener
     } =
       supabase.auth.onAuthStateChange(
-        async (_event, session) => {
+        (_event, session) => {
 
 
           const usuario =
@@ -243,7 +246,7 @@ export function AuthProvider({ children }) {
 
           if (usuario) {
 
-            await verificarPasswordGoogle(usuario)
+            setTimeout(() => { verificarPasswordGoogle(usuario).catch(() => {}) }, 0)
 
           }
 
@@ -279,6 +282,7 @@ export function AuthProvider({ children }) {
 
 
 
+    if (nativeAndroid) { limpiarTemporizadores(); setMostrarAviso(false); return }
     reiniciarTemporizador()
 
 
@@ -409,7 +413,7 @@ export function AuthProvider({ children }) {
 
     >
 
-      {children}
+      <SessionGate user={user} loading={loading} signOut={signOut}>{children}</SessionGate>
 
 
 

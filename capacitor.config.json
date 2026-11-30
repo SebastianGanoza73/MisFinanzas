@@ -1,5 +1,10 @@
 {
-  "appId": "com.misfinanzas.app",
-  "appName": "MisFinanzas",
-  "webDir": "dist"
+    "appId":  "com.misfinanzas.app",
+    "appName":  "MisFinanzas",
+    "webDir":  "dist",
+    "plugins":  {
+                    "SystemBars":  {
+                                       "insetsHandling":  "disable"
+                                   }
+                }
 }

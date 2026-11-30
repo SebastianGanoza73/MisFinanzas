@@ -45,6 +45,7 @@ internal object BankQueue {
     @Synchronized fun enable(c: Context, owner: String) {
         UUID.fromString(owner)
         val old = read(c)
+        if (old.has("owner") && old.optString("owner") != owner) PipoNotifications.configure(c, false)
         val state = if (old.optString("owner") == owner) old else JSONObject().put("owner", owner).put("events", JSONArray()).put("seen", JSONArray())
         state.put("since", System.currentTimeMillis()).put("enabled", true)
         save(c, state)
@@ -62,10 +63,12 @@ internal object BankQueue {
         check(owner.isNotEmpty() && s.optString("owner") == owner)
         s.put("events", JSONArray())
         save(c, s)
+        PipoNotifications.cancelAll(c)
     }
     @Synchronized fun clear(c: Context) {
         check(prefs(c).edit().clear().commit())
         diagnostic(c).edit().clear().commit()
+        PipoNotifications.configure(c, false)
     }
     @Synchronized fun reconcile(c: Context, owner: String?) {
         val state = read(c)
@@ -96,6 +99,7 @@ internal object BankQueue {
                 s.put("events", events).put("seen", seen)
                 save(c, s)
                 result = "Reconocida: ingreso · S/ $amount"
+                try { PipoNotifications.post(c, s.optString("owner"), id, amount) } catch (_: Exception) { android.util.Log.w("MFDetector", "PIPO notice failed") }
             }
         }
         diagnostic(c).edit().putString("result", result).putLong("lastAt", System.currentTimeMillis()).apply()

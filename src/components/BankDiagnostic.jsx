@@ -1,3 +1,4 @@
+import PipoRules from './PipoRules'
 import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { ArrowLeft, ScanLine, ShieldCheck, CheckCircle2, Lock, RefreshCw, History, ChevronRight, Settings2, WifiOff } from 'lucide-react'
@@ -32,6 +33,12 @@ export default function BankDiagnostic({ onClose }) {
     <h2>Aplicaciones financieras</h2><div className="mf-bank-card">
       {[['Yape','yape','Detección de ingresos'],['Plin','plin','Próximamente'],['BCP','bcp','Próximamente']].map(([name,cls,description],i)=><div className="mf-bank-row mf-bank-item" key={name}><span className={'mf-bank-brand '+cls}>{name}</span><div className="mf-bank-grow"><strong>{name}</strong><small>{description}</small></div>{i===0?<CheckCircle2 size={21} className="mf-bank-green"/>:<Lock size={18} className="mf-bank-muted"/>}</div>)}
     </div>
+    <h2>Notificaciones de PIPO</h2><div className="mf-bank-card">
+      <div className="mf-bank-row mf-bank-item"><div className="mf-bank-grow"><strong>Avisarme al detectar ingresos</strong><small>{s?.pipoEnabled?(s.pipoAllowed?'Notificaciones activadas':'Permiso de avisos pendiente'):'Desactivadas en este dispositivo'}</small></div><button type="button" role="switch" aria-label="Notificaciones de PIPO" aria-checked={!!s?.pipoEnabled} className={'mf-bank-switch '+(s?.pipoEnabled?'on':'')} disabled={busy||!android||!owner||(!s?.enabled&&!s?.pipoEnabled)} onClick={()=>act(()=>bankNative.configurePipo({owner,enabled:!s.pipoEnabled}))}><span/></button></div>
+      {s?.pipoEnabled&&!s?.pipoAllowed&&<button type="button" className="mf-bank-row mf-bank-item mf-bank-action" onClick={()=>act(()=>bankNative.openPipoSettings())}>Permitir avisos en Android</button>}
+      <p className="mf-bank-message">Las acciones abren MisFinanzas. La privacidad en pantalla bloqueada depende también de tus ajustes de Android.</p>
+    </div>
+    {android&&owner&&<PipoRules key={owner} owner={owner}/>}
     <h2>Actividad</h2><div className="mf-bank-card">
       <div className="mf-bank-row mf-bank-item"><History size={21} className="mf-bank-green"/><div className="mf-bank-grow"><strong>Última detección</strong><small>{s?.result||'Sin eventos'}{s?.lastAt?` · ${new Date(s.lastAt).toLocaleString('es-PE')}`:''}</small></div></div>
       <button type="button" className="mf-bank-row mf-bank-item mf-bank-action" disabled={busy||!android||!owner||!s} onClick={()=>act(syncBank)}><RefreshCw size={21}/><span className="mf-bank-grow">Sincronizar ahora</span><ChevronRight size={18}/></button>

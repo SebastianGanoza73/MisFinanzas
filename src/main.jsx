@@ -1,3 +1,4 @@
+import PipoNotificationReview from './components/PipoNotificationReview'
 import './lib/nativeAppearance'
 import './lib/bankSync'
 import { StrictMode } from 'react'
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')).render(
         <AuthProvider>
           <ModeProvider>
             <App />
+            <PipoNotificationReview />
           </ModeProvider>
         </AuthProvider>
       </ThemeProvider>
