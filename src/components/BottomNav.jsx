@@ -1,3 +1,4 @@
+import { PiggyBank } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { House, List, Target, ChartColumn } from 'lucide-react'
 
@@ -14,6 +15,7 @@ export default function BottomNav() {
     { to: '/', label: 'Inicio', Icon: House },
     { to: '/historial', label: 'Movimientos', Icon: List },
     { to: '/metas-ahorro', label: 'Metas', Icon: Target },
+    { to: '/presupuestos', label: 'Límites', Icon: PiggyBank },
     {
       to: periodoActual?.to ?? '/resumen-semanal',
       label: 'Análisis',
@@ -31,7 +33,7 @@ export default function BottomNav() {
       "
     >
 
-      <nav aria-label="Navegación principal" className="grid grid-cols-4">
+      <nav aria-label="Navegación principal" className="grid grid-cols-5">
         {links.map(({ to, label, Icon }) => (
           <NavLink
             key={label}

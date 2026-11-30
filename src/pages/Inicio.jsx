@@ -123,7 +123,7 @@ export default function Inicio() {
           </section>
         </div>
         <div className="space-y-5 min-w-0">
-          <PresupuestoMensual key={periodo} periodo={periodo} gastos={egresosMes} loadingGastos={loading} />
+          <div className="space-y-2"><PresupuestoMensual key={periodo} periodo={periodo} gastos={egresosMes} loadingGastos={loading} /><Link to="/presupuestos" className="block text-right text-sm font-semibold text-brand-700 dark:text-brand-300">Ver todos los presupuestos →</Link></div>
           <section className={panel}>
             <div className="flex items-center gap-3 mb-4"><span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-gray-800 dark:text-brand-300"><Sparkles size={22}/></span><div><h2 className="font-bold">PIPO</h2><p className="text-xs text-gray-500 dark:text-gray-400">Tu compañero financiero · Próximamente</p></div></div>
             <div className="rounded-xl bg-brand-50 p-4 dark:bg-gray-800"><p className="font-semibold text-sm">¡Choca esa aleta!</p><p className="mt-1 text-sm text-gray-600 dark:text-gray-300">Puedes registrar un movimiento, revisar tus gastos o crear una meta. Mi chat inteligente estará disponible más adelante.</p></div>
