@@ -17,7 +17,7 @@ const titulos = {
 export default function Header({ portada = false }) {
   const { pathname } = useLocation()
   const { mode } = useMode()
-  const titulo = mode === 'lite' && pathname !== '/ajustes' ? 'Modo Express' : titulos[pathname]
+  const titulo = mode === 'lite' && pathname !== '/ajustes' ? 'Modo Express' : pathname === '/metas-ahorro' ? '' : titulos[pathname]
 
   const { user } = useAuth()
   const nombre = (user?.user_metadata?.display_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0]
