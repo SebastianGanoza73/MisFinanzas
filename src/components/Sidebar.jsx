@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { House, Wallet, CreditCard, Tags, ArrowLeftRight, Target, ChartPie, ChartNoAxesColumnIncreasing, Download, Settings } from 'lucide-react'
+import { House, Wallet, CreditCard, Tags, BellRing, ArrowLeftRight, Target, ChartPie, ChartNoAxesColumnIncreasing, Download, Settings } from 'lucide-react'
 
 const periodos = ['/resumen-semanal', '/balance-mensual']
 
@@ -13,6 +13,7 @@ export default function Sidebar() {
     { to: '/presupuestos', label: 'Presupuestos', Icon: ChartPie },
     { to: '/categorias', label: 'Categorías', Icon: Tags },
     { to: '/metas-ahorro', label: 'Metas', Icon: Target },
+    { to: '/recordatorios', label: 'Avisos', Icon: BellRing },
     { to: '/ajustes', label: 'Ajustes', Icon: Settings },
   ]
   const style = ({ isActive }) => `flex min-h-[54px] w-full flex-col items-center justify-center gap-1 rounded-[18px] border px-1 py-2 text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${isActive ? 'border-[#B8DED3] bg-[#DDF3EB] font-semibold text-[#12634D] dark:border-brand-600/40 dark:bg-brand-500/15 dark:text-brand-300' : 'border-transparent font-medium text-[#34466B] hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'}`
