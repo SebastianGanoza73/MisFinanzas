@@ -201,3 +201,14 @@ body {
     transition: none;
   }
 }
+
+/* Arctic tokens also apply to portalled dialogs outside the main layout. */
+html.dark{color-scheme:dark;--color-gray-950:#080c12;--color-gray-900:#101822;--color-gray-800:#172432;--color-gray-700:#25394a;--color-gray-600:#536a7e;--color-gray-500:#a2b5c7;--color-gray-400:#b6c7d7;--color-gray-300:#d2e0ec;--color-gray-100:#f1f7fc}
+html.dark :focus-visible{outline-color:#67d9ff}
+.mf-movement-modal{width:min(100%,480px);max-height:calc(var(--mf-modal-height,100dvh) - 32px);overflow:auto;overscroll-behavior:contain;border:1px solid #e2e8e5;border-radius:24px;background:white;padding:24px;box-shadow:0 20px 65px #0003;color:#14212c}
+.mf-movement-modal form{gap:14px}.mf-movement-modal label{font-size:13px;font-weight:600;gap:7px}.mf-movement-modal label>span:first-child:not(.relative):not(.glacio-select){font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;color:inherit}
+.mf-movement-modal input:not([type=hidden]),.mf-movement-modal select:not([aria-hidden=true]){width:100%;min-height:44px;padding:10px 13px;font-size:14px;border:1px solid #dce5e2;border-radius:12px;background:#f6f8f7;color:inherit;outline:none;box-shadow:none}
+.mf-movement-modal input:focus{border-color:#159d72;box-shadow:0 0 0 2px #159d7220}.mf-movement-modal input[type=number]{appearance:textfield;-moz-appearance:textfield;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;padding:14px}.mf-movement-modal input[type=number]::-webkit-inner-spin-button,.mf-movement-modal input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.mf-movement-modal .mf-modal-submit{background:#12634d;color:white}.mf-movement-modal .mf-modal-submit:hover{background:#075b46}.mf-movement-modal .mf-modal-submit:disabled{opacity:.5}
+.dark .mf-movement-modal{background:#101822;color:#f1f7fc;border-color:#25394a}.dark .mf-movement-modal input:not([type=hidden]),.dark .mf-movement-modal select:not([aria-hidden=true]){background:#172432;border-color:#25394a}.dark .mf-movement-modal input:focus{border-color:#67d9ff;box-shadow:0 0 0 2px #67d9ff20}.dark .mf-movement-modal .mf-modal-submit{background:#67d9ff;color:#080c12}.dark .mf-movement-modal .mf-modal-submit:hover{background:#9ae7ff}
+@media(max-width:480px){.mf-movement-modal{padding:18px;border-radius:20px;max-height:calc(var(--mf-modal-height,100dvh) - 20px)}}

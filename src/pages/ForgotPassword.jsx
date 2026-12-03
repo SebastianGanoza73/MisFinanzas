@@ -66,12 +66,10 @@ export default function ForgotPassword() {
 
         <div className="flex items-center justify-center gap-2 mb-6">
 
-          <span className="text-brand-600 dark:text-brand-400 text-2xl">
-            📈
-          </span>
+          <img src="/glacio/logos/glacio-isotype.webp" alt="" className="size-14 object-contain" />
 
           <span className="font-bold text-xl text-gray-900 dark:text-gray-100">
-            MisFinanzas
+            Glacio
           </span>
 
         </div>

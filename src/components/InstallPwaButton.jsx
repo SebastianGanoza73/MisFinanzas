@@ -4,7 +4,7 @@ import InstallSuccessToast from './InstallSuccessToast'
 export default function InstallPwaButton() {
   const { canInstall, promptInstall, isInstalled, justInstalled, dismissJustInstalled } = usePwaInstall()
   if (justInstalled) return <InstallSuccessToast onClose={dismissJustInstalled} />
-  if (isInstalled) return <p className="text-sm">MisFinanzas ya está instalada.</p>
+  if (isInstalled) return <p className="text-sm">Glacio ya está instalada.</p>
   if (canInstall) {
     return <button className="min-h-11 rounded-xl bg-brand-700 px-4 font-semibold text-white" onClick={promptInstall}>Instalar aplicación web</button>
   }

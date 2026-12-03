@@ -26,7 +26,7 @@ internal object PipoNotifications {
         return NotificationManagerCompat.from(c).areNotificationsEnabled() && (Build.VERSION.SDK_INT < 26 || manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
     }
     fun configure(c: Context, on: Boolean) {
-        if (Build.VERSION.SDK_INT >= 26) c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, "Ingresos detectados por PIPO", NotificationManager.IMPORTANCE_DEFAULT))
+        if (Build.VERSION.SDK_INT >= 26) c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, "Movimientos detectados por PIPO", NotificationManager.IMPORTANCE_DEFAULT))
         prefs(c).edit().putBoolean("enabled", on).apply()
         if (!on) cancelAll(c)
     }
@@ -47,15 +47,19 @@ internal object PipoNotifications {
         val i = Intent(c, MainActivity::class.java).setAction(ACTION).setData(uri).putExtra("mf_pipo_proof", intentSecret(c)).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
-    fun post(c: Context, owner: String, id: String, amount: String) {
+    fun post(c: Context, owner: String, id: String, event: BankEvent) {
+        require(event.currency == "PEN" && event.type in listOf("ingreso", "egreso") && event.source in listOf("Yape", "BCP", "Plin"))
+        val incoming = event.type == "ingreso"
+        val heading = if (incoming) "PIPO · Ingreso detectado" else "PIPO · Gasto detectado"
+        val message = if (incoming) "Recibiste S/ ${event.amount} por ${event.source}. Toca para gestionar." else "Detecté un gasto de S/ ${event.amount} por ${event.source}. Toca para gestionar."
         if (!enabled(c) || !allowed(c)) return
         UUID.fromString(owner); UUID.fromString(id)
         val publicVersion = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("MisFinanzas · PIPO").setContentText("Tienes un aviso financiero").build()
         val builder = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info).setColor(0xff159d72.toInt())
-            .setContentTitle("PIPO · Ingreso detectado")
-            .setContentText("Recibiste S/ $amount por Yape. Toca para gestionar tu ingreso.")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("Recibiste S/ $amount por Yape. Toca para gestionar tu ingreso."))
+            .setContentTitle(heading)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)
             .setAutoCancel(true).setOnlyAlertOnce(true).setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(intent(c, owner, id, "quick"))

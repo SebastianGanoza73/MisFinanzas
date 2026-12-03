@@ -1,0 +1,5 @@
+import {useEffect,useState} from 'react'
+import {Brain,ArrowRight} from 'lucide-react'
+import {Link} from 'react-router-dom'
+import {readMemory} from '../lib/pipoMemoryStore'
+export default function HomePipoMemory({uid,Fold}){const [data,setData]=useState(null);const [error,setError]=useState(false);useEffect(()=>{let live=true;readMemory(uid).then(v=>{if(live)setData(v)}).catch(()=>{if(live)setError(true)});return()=>{live=false}},[uid]);return <Fold title="Memoria de PIPO" Icon={Brain} summary={error?'No disponible':data?`${data.rules.length} reglas`:'Cargando…'}>{error?<p className="text-xs text-gray-500">Consulta la memoria desde el chat.</p>:data?<><p className="text-xs text-gray-500">{data.enabled?'Activada':'Desactivada'}</p>{data.rules.slice(0,3).map(r=><div key={r.term} className="text-sm">{r.term} → {data.categories.find(c=>String(c.id)===String(r.category_id))?.nombre||'Categoría no disponible'}</div>)}</>:null}<Link to="/pipo" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 dark:text-brand-300">Abrir PIPO <ArrowRight size={15}/></Link></Fold>}

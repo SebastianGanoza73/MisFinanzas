@@ -32,7 +32,7 @@ export default function InstallSuccessToast({ onClose }) {
           ✅
         </span>
         <p className="text-sm font-medium leading-snug">
-          ¡MisFinanzas se instaló! Ábrela desde el ícono en tu pantalla de inicio.
+          ¡Glacio se instaló! Ábrela desde el ícono en tu pantalla de inicio.
         </p>
       </div>
     </div>

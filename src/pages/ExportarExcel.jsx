@@ -78,7 +78,7 @@ export default function ExportarExcel() {
       })
 
     const wb = new ExcelJS.Workbook()
-    wb.creator = 'MisFinanzas'
+    wb.creator = 'Glacio'
 
     // ---------- Hoja Resumen ----------
     const wsResumen = wb.addWorksheet('Resumen')
@@ -86,7 +86,7 @@ export default function ExportarExcel() {
 
     wsResumen.mergeCells('A1:B1')
     const titulo = wsResumen.getCell('A1')
-    titulo.value = 'MisFinanzas — Resumen'
+    titulo.value = 'Glacio — Resumen'
     titulo.font = { size: 16, bold: true, color: { argb: BLANCO } }
     titulo.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: VERDE } }
     titulo.alignment = { vertical: 'middle' }
@@ -169,7 +169,7 @@ export default function ExportarExcel() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `MisFinanzas_${getFechaLocal()}.xlsx`
+    a.download = `Glacio_${getFechaLocal()}.xlsx`
     a.click()
     URL.revokeObjectURL(url)
   }

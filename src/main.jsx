@@ -1,3 +1,4 @@
+import SmartScan from './components/SmartScan'
 import PipoNotificationReview from './components/PipoNotificationReview'
 import './lib/nativeAppearance'
 import './lib/bankSync'
@@ -17,7 +18,7 @@ createRoot(document.getElementById('root')).render(
         <AuthProvider>
           <ModeProvider>
             <App />
-            <PipoNotificationReview />
+            <><PipoNotificationReview/><SmartScan/></>
           </ModeProvider>
         </AuthProvider>
       </ThemeProvider>

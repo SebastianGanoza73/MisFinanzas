@@ -1,3 +1,4 @@
+import {PipoAvatar} from './PipoPanel'
 import { NavLink, useLocation } from 'react-router-dom'
 import { House, Wallet, CreditCard, Tags, BellRing, ArrowLeftRight, Target, ChartPie, ChartNoAxesColumnIncreasing, Download, Settings } from 'lucide-react'
 
@@ -26,6 +27,7 @@ export default function Sidebar() {
             <span>{label}</span>
           </NavLink>
         ))}
+        <NavLink to="/pipo" className={style}><span className="block h-9 w-9"><PipoAvatar/></span>PIPO</NavLink>
         {periodos.includes(pathname) && (
           <div className="flex flex-col gap-1 border-t border-gray-200 pt-1 dark:border-gray-700">
             {periodos.map((to, i) => <NavLink key={to} to={to} end className={style}>{i === 0 ? 'Semana' : 'Mes'}</NavLink>)}

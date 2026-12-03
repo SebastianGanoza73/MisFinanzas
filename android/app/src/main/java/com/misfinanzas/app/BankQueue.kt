@@ -82,24 +82,25 @@ internal object BankQueue {
             .put("result", if (matches) diagnostic(c).getString("result", "Sin eventos") else "Sin eventos")
             .put("lastAt", if (matches) diagnostic(c).getLong("lastAt", 0) else 0)
     }
-    @Synchronized fun capture(c: Context, id: String, amount: String?, posted: Long) {
+    @Synchronized fun capture(c: Context, id: String, event: BankEvent?, posted: Long) {
         val s = read(c)
         if (!s.optBoolean("enabled") || posted < s.optLong("since")) return
         val events = s.optJSONArray("events") ?: JSONArray()
         val seen = s.optJSONArray("seen") ?: JSONArray()
         if ((0 until seen.length()).any { seen.optString(it) == id } || (0 until events.length()).any { events.optJSONObject(it)?.optString("id") == id }) return
         var result = "Notificación de Yape recibida; formato no reconocido"
-        if (amount != null) {
+        if (event != null) {
+            val amount = event.amount
             if (events.length() >= 200) result = "Cola llena; revisa y sincroniza los ingresos"
             else {
                 val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("America/Lima") }.format(Date(posted))
-                events.put(JSONObject().put("id", id).put("amount", amount).put("date", date))
+                events.put(JSONObject().put("id", id).put("amount", amount).put("date", date).put("source", event.source).put("type", event.type).put("currency", event.currency).put("posted", posted))
                 seen.put(id)
                 while (seen.length() > 1000) seen.remove(0)
                 s.put("events", events).put("seen", seen)
                 save(c, s)
                 result = "Reconocida: ingreso · S/ $amount"
-                try { PipoNotifications.post(c, s.optString("owner"), id, amount) } catch (_: Exception) { android.util.Log.w("MFDetector", "PIPO notice failed") }
+                try { PipoNotifications.post(c, s.optString("owner"), id, event) } catch (_: Exception) { android.util.Log.w("MFDetector", "PIPO notice failed") }
             }
         }
         diagnostic(c).edit().putString("result", result).putLong("lastAt", System.currentTimeMillis()).apply()

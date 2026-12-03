@@ -32,11 +32,9 @@ export default function Auth() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950 px-4 py-10 animate-fade-in">
       <div className="w-full max-w-sm bg-white dark:bg-gray-900 rounded-3xl shadow-xl shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 p-8 animate-scale-in">
         <div className="flex flex-col items-center gap-3 mb-7">
-          <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center text-2xl shadow-lg shadow-brand-900/20">
-            📈
-          </span>
+          <img src="/glacio/logos/glacio-isotype.webp" alt="" className="size-14 object-contain" />
           <span className="font-bold text-xl text-gray-900 dark:text-gray-100 tracking-tight">
-            MisFinanzas
+            Glacio
           </span>
         </div>
 

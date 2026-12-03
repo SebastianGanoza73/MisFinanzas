@@ -39,7 +39,7 @@ class BankListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (sbn.packageName != "com.bcp.innovacxion.yapeapp") return
+        if (!FinancialEngine.allows(sbn.packageName)) return
         if (!getSharedPreferences("bank_diagnostic", MODE_PRIVATE).getBoolean("enabled", false)) return
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         try {
@@ -47,9 +47,9 @@ class BankListener : NotificationListenerService() {
             val extras = sbn.notification.extras ?: return
             val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
             val body = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
-            val amount = YapeParser.incoming(title, body)?.takeIf { it <= java.math.BigDecimal("999999999999.99") }
+            val event = FinancialEngine.parse(sbn.packageName, title, body)
             val id = UUID.nameUUIDFromBytes((sbn.key + "|" + sbn.postTime).toByteArray(Charsets.UTF_8)).toString()
-            BankQueue.capture(this, id, amount?.toPlainString(), sbn.postTime)
+            BankQueue.capture(this, id, event, sbn.postTime)
         } catch (_: Exception) {
             android.util.Log.w("MFDetector", "Local capture failed")
             getSharedPreferences("bank_diagnostic", MODE_PRIVATE).edit().putString("result", "No se pudo guardar el evento local").putLong("lastAt", System.currentTimeMillis()).apply()

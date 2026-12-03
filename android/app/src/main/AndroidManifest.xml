@@ -24,7 +24,7 @@
 
         </activity>
 
-        <service android:name=".BankListener" android:label="MisFinanzas - detector de Yape" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <service android:name=".BankListener" android:label="Glacio - detector de Yape" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
         <provider
@@ -36,6 +36,13 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+        <activity android:name=".ReceiptScanActivity" android:exported="true" android:excludeFromRecents="true" android:label="Glacio · Escanear comprobante">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
     </application>
 
     <!-- Permissions -->

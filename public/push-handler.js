@@ -3,7 +3,7 @@ self.addEventListener('push', event => {
   let p; try { p = event.data?.json() } catch { p = null }
   const isEvent = p?.type === 'event'
   const path = isEvent && mfPaths.has(p.path) ? p.path : '/recordatorios'
-  event.waitUntil(self.registration.showNotification(isEvent ? String(p.title || 'MisFinanzas').slice(0,100) : 'MisFinanzas', {
+  event.waitUntil(self.registration.showNotification(isEvent ? String(p.title || 'Glacio').slice(0,100) : 'Glacio', {
     body: isEvent ? String(p.body || 'Tienes un aviso nuevo.').slice(0,200) : '¡Todo listo! Las notificaciones de prueba funcionan.',
     icon: '/icon-192.png', tag: isEvent ? String(p.tag || 'mf-event').slice(0,100) : 'mf-test', data: {path}
   }))
