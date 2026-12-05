@@ -1,203 +1,24 @@
-
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-
-export default function ResetPassword() {
-
-  const [password, setPassword] = useState('')
-  const [confirmar, setConfirmar] = useState('')
-
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-
-  const navigate = useNavigate()
-
-
-
-  const cambiarPassword = async (e) => {
-
-    e.preventDefault()
-
-    setError('')
-
-
-
-    if(password.length < 6){
-
-      setError(
-        'La contraseña debe tener mínimo 6 caracteres.'
-      )
-
-      return
-
-    }
-
-
-
-    if(password !== confirmar){
-
-      setError(
-        'Las contraseñas no coinciden.'
-      )
-
-      return
-
-    }
-
-
-
-    setLoading(true)
-
-
-
-    const {
-      error
-    } = await supabase.auth.updateUser({
-
-      password
-
-    })
-
-
-
-    setLoading(false)
-
-
-
-    if(error){
-
-      setError(error.message)
-      return
-
-    }
-
-
-
-    navigate('/')
-
-  }
-
-
-
-
-
-  return (
-
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950 px-4 py-10 animate-fade-in">
-
-
-      <div className="w-full max-w-sm bg-white dark:bg-gray-900 rounded-3xl shadow-xl shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 p-8 animate-scale-in">
-
-
-
-        <h1 className="text-xl font-bold text-center mb-3 text-gray-900 dark:text-gray-100">
-
-          Nueva contraseña
-
-        </h1>
-
-
-
-
-        <p className="text-sm text-center text-gray-500 mb-6">
-
-          Escribe tu nueva contraseña.
-
-        </p>
-
-
-
-
-
-        <form
-          onSubmit={cambiarPassword}
-          className="flex flex-col gap-4"
-        >
-
-
-
-          <input
-
-            type="password"
-
-            placeholder="Nueva contraseña"
-
-            value={password}
-
-            onChange={(e)=>setPassword(e.target.value)}
-
-            required
-
-            className="px-4 py-3 rounded-xl text-base font-medium border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-
-          />
-
-
-
-
-
-          <input
-
-            type="password"
-
-            placeholder="Confirmar contraseña"
-
-            value={confirmar}
-
-            onChange={(e)=>setConfirmar(e.target.value)}
-
-            required
-
-            className="px-4 py-3 rounded-xl text-base font-medium border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-
-          />
-
-
-
-
-
-          {
-            error && (
-
-              <p className="text-red-500 text-sm">
-
-                {error}
-
-              </p>
-
-            )
-          }
-
-
-
-
-          <button
-
-            disabled={loading}
-
-            className="bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 rounded-xl transition-all active:scale-[0.98] shadow-sm"
-
-          >
-
-            {
-              loading
-              ? 'Guardando...'
-              : 'Cambiar contraseña'
-            }
-
-          </button>
-
-
-
-        </form>
-
-
-      </div>
-
-
-    </div>
-
-  )
-
+import {useEffect,useState} from 'react'
+import {Link,useNavigate,useLocation} from 'react-router-dom'
+import {useAuth} from '../context/AuthContext'
+import {supabase} from '../lib/supabase'
+import {nativeAndroid} from '../lib/nativeSession'
+import {normalizeEmail,validateRegistration,validOtp} from '../lib/authFlow.mjs'
+import {AuthShell,Field,Primary,GoogleButton,AuthNotice,AuthDivider} from '../components/AuthShell'
+import {useAuthTask} from '../components/useAuthTask'
+export default function Register(){
+ const location=useLocation()
+ const [name,setName]=useState(''),[email,setEmail]=useState(()=>normalizeEmail(location.state?.confirmEmail||'')),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[code,setCode]=useState('')
+ const [step,setStep]=useState(()=>location.state?.confirmEmail?'code':'register'),[cooldown,setCooldown]=useState(0)
+ const {user,signUp,signInWithGoogle,recoveryRequired,authNotice,setAuthNotice}=useAuth()
+ const navigate=useNavigate(),task=useAuthTask()
+ useEffect(()=>{if(user)navigate(recoveryRequired?'/reset-password':'/',{replace:true})},[user?.id,recoveryRequired,navigate])
+ useEffect(()=>{if(cooldown<=0)return;const t=setTimeout(()=>setCooldown(v=>Math.max(0,v-1)),1000);return()=>clearTimeout(t)},[cooldown])
+ function register(e){e.preventDefault();setAuthNotice('');const message=validateRegistration(name,email,password,confirm);if(message){task.setError(message);return}void task.run(async()=>{const r=await signUp(email,password,name);if(r.error)throw r.error;setPassword('');setConfirm('');if(r.data?.session){navigate('/',{replace:true});return}setStep('code');setCooldown(60);task.setNotice('Si el correo puede registrarse, recibirás un código de confirmación. Revisa también spam.')})}
+ function verify(e){e.preventDefault();if(!validOtp(code)){task.setError('Ingresa el código numérico completo.');return}void task.run(async()=>{const r=await supabase.auth.verifyOtp({email:normalizeEmail(email),token:code.trim(),type:'signup'});if(r.error)throw r.error;if(!r.data?.session)throw new Error('No session');setCode('');navigate('/',{replace:true})},'otp')}
+ function resend(){if(cooldown)return;void task.run(async()=>{const r=await supabase.auth.resend({type:'signup',email:normalizeEmail(email)});if(r.error)throw r.error;setCooldown(60);task.setNotice('Si hay una confirmación pendiente, recibirás otro código.')})}
+ function google(){setAuthNotice('');void task.run(async()=>{const r=await signInWithGoogle();if(r.error)throw r.error;if(nativeAndroid)task.setNotice('Completa el acceso en Google. Puedes volver si lo cancelas.')},'google')}
+ const notices=<><AuthNotice error>{task.error||authNotice}</AuthNotice><AuthNotice>{!task.error&&!authNotice&&task.notice}</AuthNotice></>
+ if(step==='code')return <AuthShell title="Confirma tu correo" subtitle="Abre el correo de Glacio y escribe el código de confirmación. Solo se solicita una vez." back="/login" footer={<>¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></>}><form className="gl-auth-form gl-auth-code" onSubmit={verify}><Field label="Correo electrónico" type="email" value={email} onChange={setEmail} autoComplete="email" placeholder="tu@correo.com" disabled={task.busy}/><Field label="Código de confirmación" value={code} onChange={v=>setCode(v.replace(/\D/g,'').slice(0,10))} inputMode="numeric" autoComplete="one-time-code" placeholder="Código del correo" maxLength={10} disabled={task.busy}/>{notices}<Primary busy={task.busy} disabled={!validOtp(code)||!email.trim()}>Verificar correo</Primary><button className="gl-auth-secondary" type="button" onClick={resend} disabled={task.busy||cooldown>0||!email.trim()}>{cooldown?`Reenviar en ${cooldown} s`:'Reenviar código'}</button><button type="button" className="gl-auth-link" disabled={task.busy} onClick={()=>{setStep('register');setCode('');task.setError('');task.setNotice('')}}>Volver al registro</button></form></AuthShell>
+ return <AuthShell title="Crea tu cuenta" subtitle="Empieza a organizar tus finanzas con Glacio." back="/login" footer={<>¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></>}><GoogleButton disabled={task.busy} onClick={google}/><AuthDivider>o regístrate con tu correo</AuthDivider><form className="gl-auth-form" onSubmit={register}><Field label="Nombre" value={name} onChange={setName} autoComplete="name" placeholder="¿Cómo te llamamos?" maxLength={60} disabled={task.busy}/><Field label="Correo electrónico" type="email" value={email} onChange={setEmail} autoComplete="email" placeholder="tu@correo.com" disabled={task.busy}/><Field label="Contraseña" type="password" value={password} onChange={setPassword} autoComplete="new-password" placeholder="Mínimo 8 caracteres" minLength={8} disabled={task.busy}/><Field label="Confirmar contraseña" type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" placeholder="Repite tu contraseña" disabled={task.busy}/>{notices}<Primary busy={task.busy}>Crear cuenta</Primary><button type="button" className="gl-auth-link" disabled={task.busy} onClick={()=>{setStep('code');setPassword('');setConfirm('');task.setError('');task.setNotice('')}}>Ya tengo un código</button></form></AuthShell>
 }

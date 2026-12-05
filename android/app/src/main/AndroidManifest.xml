@@ -23,6 +23,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.misfinanzas.app" android:host="auth" android:path="/google" />
+            </intent-filter>
         </activity>
 
         <service android:name=".BankListener" android:label="Glacio - detector de Yape" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

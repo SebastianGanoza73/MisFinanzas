@@ -1,4 +1,5 @@
 // Only a build-time, HTTPS endpoint is accepted. No token goes to arbitrary user input.
+export const GLACIO_PRODUCTION_URL='https://glacioapp.vercel.app'
 export const PIPO_CLOUD_BUILD='glacio-pipo-cloud-4.10.6.3'
 export function pipoEndpoint({native=false,configured}={}) {
  if(!native)return '/api/pipo/chat'

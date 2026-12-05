@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BankDiagnosticPlugin.class);
         registerPlugin(ReceiptScanPlugin.class);
         registerPlugin(SessionSecurityPlugin.class);
+        registerPlugin(NativeAuthPlugin.class);
         registerPlugin(NativeAppearancePlugin.class);
         super.onCreate(savedInstanceState);
         NativeAppearancePlugin.install(this);

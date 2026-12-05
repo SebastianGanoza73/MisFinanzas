@@ -6,7 +6,7 @@ export default function SplashScreen() {
   const mode = theme === 'dark' || theme === 'light' ? theme : 'system'
   const path = (t, poster = false) => `/glacio/splash/glacio-splash-${t}${poster ? '-poster.png' : '.webp'}`
   return (
-    <div className="glacio-splash" role="status" aria-label="Cargando Glacio">
+    <div className="glacio-splash" data-splash-theme={mode} role="status" aria-label="Cargando Glacio">
       <picture>
         {mode === 'system' ? <>
           <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcSet={path('dark', true)} />

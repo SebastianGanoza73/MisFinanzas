@@ -18,7 +18,7 @@ import {useAuth} from '../context/AuthContext'
 import {useSessionAccess} from './SessionGate'
 import {supabase} from '../lib/supabase'
 import {Capacitor} from '@capacitor/core'
-import {pipoEndpoint,PIPO_CLOUD_BUILD,requestPipo} from '../lib/pipoCloud.mjs'
+import {pipoEndpoint,PIPO_CLOUD_BUILD,requestPipo,GLACIO_PRODUCTION_URL} from '../lib/pipoCloud.mjs'
 import {greetingFor,currentDisplayName} from '../lib/pipoGreeting.mjs'
 import {openHistory,olderHistory,saveTurn,resetHistory,flattenTurns} from '../lib/pipoHistory'
 import './pipo-chat.css'
@@ -27,7 +27,7 @@ import './glacio-brand.css'
 export function PipoAvatar(){return <img src="/glacio/pipo/avatars/pipo-avatar.webp" alt="" aria-hidden="true" className="mf-pipo-avatar"/>}
 const native=Capacitor.isNativePlatform()
 const local=import.meta.env.DEV&&!native&&['localhost','127.0.0.1'].includes(window.location.hostname)
-const endpoint=pipoEndpoint({native,configured:import.meta.env.VITE_PIPO_API_URL})
+const endpoint=pipoEndpoint({native,configured:import.meta.env.VITE_PIPO_API_URL||GLACIO_PRODUCTION_URL})
 const cloudMode=local?'local':endpoint?'cloud':'actions'
 const cloudNote=cloudMode==='local'?'Motor local de desarrollo.':cloudMode==='cloud'?'PIPO Cloud · Consultas verificadas y registros con tus permisos. Conversación libre con IA en pruebas.':'Registro inteligente disponible. Las consultas remotas aún no están configuradas.'
 const phrases=['Poniendo mis aletas a trabajar…','Preparando mi respuesta…','Un momento…']

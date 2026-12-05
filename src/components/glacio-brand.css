@@ -1,8 +1,47 @@
-/* Brand assets: preserve existing financial layouts and theme behavior. */
-.glacio-splash { width:100%; min-height:100dvh; height:100%; display:grid; place-items:center; background:#F4F8FA; overflow:hidden; }
-.dark .glacio-splash {background:#0B2028;}
-.glacio-splash picture {display:grid;place-items:center;width:100%;height:100dvh;}
-.glacio-splash img {display:block;width:100%;height:100%;max-height:100dvh;object-fit:contain;}
+/* Brand assets: splash fills the viewport, including the native privacy curtain. */
+html:has(.glacio-splash), body:has(.glacio-splash) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.mf-session-lock:has(> .glacio-splash) {
+  padding: 0;
+  overflow: hidden;
+}
+.glacio-splash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  background: #F4F8FA;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.glacio-splash[data-splash-theme="dark"] { background: #0B2028; }
+@media (prefers-color-scheme: dark) {
+  .glacio-splash[data-splash-theme="system"] { background: #0B2028; }
+}
+.glacio-splash picture, .glacio-splash img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+}
+.glacio-splash img { object-fit: contain; object-position: center; }
+/* Tall phones crop only the empty lateral margins of the portrait artwork.
+   Wider or exceptionally narrow screens preserve the entire composition. */
+@media (min-aspect-ratio: 1/3) and (max-aspect-ratio: 9/16) {
+  .glacio-splash img { object-fit: cover; }
+}
 .mf-pipo-avatar {display:block;width:100%;height:100%;object-fit:contain;border-radius:50%;}
 .mf-pipo-intro .glacio-pipo-welcome {display:block;width:108px;height:108px;object-fit:contain;margin:0 auto 8px;}
 .glacio-pipo-thinking {display:block;width:54px;height:54px;object-fit:contain;margin:0 0 6px;}
