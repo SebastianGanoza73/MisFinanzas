@@ -1,5 +1,6 @@
 import {greetingFor,cleanPipoText} from './pipoGateway.mjs'
 import {resolveFinanceQuery,financialAnswer,capabilitiesAnswer} from './pipoFinance.mjs'
+import {createGeminiDemo,isGeminiDemo} from './pipoGemini.mjs'
 import {unsupportedAction} from './pipoIntent.mjs'
 
 const maxBody=24000
@@ -11,9 +12,10 @@ async function readBody(request){
  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 // Best-effort limit for a warm instance; not a distributed quota.
-export function createPipoCloud({supabaseUrl,anonKey,allowedOrigins=[],fetchImpl=fetch,clock=Date.now}={}){
+export function createPipoCloud({supabaseUrl,anonKey,allowedOrigins=[],fetchImpl=fetch,clock=Date.now,geminiKey,geminiPreview=false,geminiModel}={}){
  const origins=new Set(['https://localhost',...allowedOrigins])
  const limits=new Map()
+ const demo=createGeminiDemo({apiKey:geminiKey,preview:geminiPreview,model:geminiModel,fetchImpl,clock})
  let database=null
  try{const u=new URL(supabaseUrl);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/')database=u.origin}catch{}
  // Reject known privileged key formats and legacy service_role JWTs.
@@ -44,12 +46,13 @@ export function createPipoCloud({supabaseUrl,anonKey,allowedOrigins=[],fetchImpl
    const user=await auth.json();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user?.id||''))return fail(401,'Sesión no válida.')
    if(!take(user.id))return fail(429,'Demasiadas consultas. Inténtalo en un minuto.')
    const messages=body.messages,question=messages.at(-1).content
+   if(isGeminiDemo(question))return success(await demo())
    const greeting=greetingFor(question,'');if(greeting)return success(greeting,{wave:true})
    const capabilities=capabilitiesAnswer(question);if(capabilities)return success(capabilities)
    if(unsupportedAction(question))return success('No he guardado ningún cambio. Indícame el movimiento o registro que quieres preparar y sus datos. No realizo operaciones bancarias.')
    const query=resolveFinanceQuery(messages)
    if(query){const text=await financialAnswer({...query,userId:user.id,supabaseUrl:database,anonKey,authorization,fetchImpl:safeFetch,signal:ctrl.signal});return success(text,{structured:true})}
-   return success('Por ahora estoy en modo financiero beta. Puedo revisar tus ingresos, gastos, cuentas, presupuestos y metas, y ayudarte a preparar registros. La conversación libre con IA aún no está habilitada. Prueba «¿Cuánto gasté este mes?» o «Gasté 12 soles en comida con Yape».')
+   return success('Por ahora estoy en modo financiero beta. Puedo revisar tus ingresos, gastos, cuentas, presupuestos y metas, y ayudarte a preparar registros. La conversación libre con IA aún no está habilitada. Escribe «Probar Gemini» para una prueba ficticia de conexión en Preview. Prueba «¿Cuánto gasté este mes?» o «Gasté 12 soles en comida con Yape».')
   }catch{return fail(503,'No pude completar la consulta. Comprueba la conexión e inténtalo de nuevo.')}finally{clearTimeout(timeout)}
  }
 }

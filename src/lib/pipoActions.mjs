@@ -4,21 +4,32 @@ const norm=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().tri
 export function limaToday(now=new Date()) {return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)}
 export function parseAction(text,now=new Date()) {
  const advanced=parseAdvanced(text,limaToday(now));if(advanced)return advanced
- const raw=String(text).trim(),q=norm(raw).replace(/[¡!¿?.,]+$/,'').replace(/^pipo[, ]+/, '')
+ let raw=String(text).trim(),q=norm(raw).replace(/[¡!¿?.,]+$/,'').replace(/^pipo[, ]+/, '')
  if(raw.length<=120&&!/\b(no|nunca|si|ejemplo|todas|todos|otra)\b/.test(q)){
  const archive=q.match(/^(?:puedes )?(?:cerrar|cierra|archivar|archiva|borrar|borra|eliminar|elimina) (?:mi |la |una )?(?:tarjeta(?: de credito| de debito)?|cuenta)(?: de)? (.+)$/)
  if(archive)return {kind:'archive',nombre:archive[1].trim()}
  const update=q.match(/^(?:actualiza|modifica|cambia|quiero actualizar) (?:mi |el |un )?presupuesto(?: mensual| general)? (?:a |de )?(?:s\/\s*)?(\d+(?:[.,]\d{1,2})?)(?: soles)?$/)
  if(update)return {kind:'budget',monto:update[1].replace(',','.'),periodo:limaToday(now).slice(0,7)+'-01'}
  }
- if(!q||raw.length>500||/\b(no|nunca|si|cuanto|podria|deberia|ejemplo|simula|hipotetico|transferir|elimina|borra|modifica|actualiza|ayer|manana|pasado|proximo|dolares|usd)\b/.test(q)||/\b\d{9,}\b/.test(q))return null
+ // Only a single explicit past-day modifier at the start or end of a movement.
+ let offset=0
+ const relative=q.match(/^(ayer|anteayer) (.+)$/)||q.match(/^(.+?) (ayer|anteayer)$/)
+ if(relative){
+  const day=/^(ayer|anteayer)$/.test(relative[1])?relative[1]:relative[2]
+  const rest=/^(ayer|anteayer)$/.test(relative[1])?relative[2]:relative[1]
+  if(!/^(?:gaste|pague|compre|recibi|me pagaron|me depositaron)\b/.test(rest)||/\b(ayer|anteayer|hoy|manana|pasado|proximo)\b/.test(rest))return null
+  offset=day==='ayer'?1:2
+  raw=raw.replace(/^(pipo[, ]+)?(?:ayer|anteayer)\s+/i,'$1').replace(/\s+(?:ayer|anteayer)[.!?]*$/i,'')
+  q=rest
+ }
+ if(!q||raw.length>500||/\b(no|nunca|si|cuanto|podria|deberia|ejemplo|simula|hipotetico|transferir|elimina|borra|modifica|actualiza|ayer|anteayer|manana|pasado|proximo|dolares|usd)\b/.test(q)||/\b\d{9,}\b/.test(q))return null
  const nums=[...q.matchAll(/(?<![\d.,])\d+(?:[.,]\d{1,2})?(?![\d.,])/g)]
  const amount=nums.length===1?nums[0][0].replace(',','.'):''
- const date=limaToday(now)
+ const date=new Date(Date.parse(limaToday(now)+'T00:00:00Z')-offset*86400000).toISOString().slice(0,10)
  if(/^(?:hoy )?(?:gaste|pague|compre|recibi|me pagaron|me depositaron|(?:registra|anota|agrega|crea|quiero registrar) (?:un |una )?(?:gasto|egreso|ingreso))\b/.test(q)){
   const tipo=/\b(recibi|me pagaron|me depositaron|ingreso)\b/.test(q)?'ingreso':'egreso'
   const account=raw.match(/\b(?:con|por|en|utilic[eé]|us[eé])\s+(Yape|Plin|BCP|BBVA|Interbank|Scotiabank|Falabella|efectivo)\b/i)?.[1]||''
-  return {kind:'movement',tipo,monto:amount,descripcion:movementDescription(raw,tipo,account),account,date,rapid:!!parseRapidMovement(raw)}
+  return {kind:'movement',tipo,monto:amount,descripcion:movementDescription(raw,tipo,account),account,date,rapid:!offset&&!!parseRapidMovement(raw)}
  }
  if(/^(?:quiero (?:crear|agregar|registrar|anadir)|crea|agrega|registra|anade) (?:una? )?(?:tarjeta|cuenta)\b/.test(q)){
   const credit=/\bcredito\b/.test(q),debit=/\bdebito\b/.test(q)
@@ -77,8 +88,8 @@ export function parseRapidMovement(text){
  return {description:m[2],account:m[3]}
 }
 export function suggestedCategory(action,categories){
- const q=norm(action.descripcion||'');if(action.tipo!=='egreso')return ''
- const groups=/\b(perif[e]?r[i]?icos|perifiericos|computador[a]?|laptop|teclado|mouse|monitor|tecnologia)\b/.test(q)?[['tecnologia']]:/\b(hamburguesas?|pizza|pollo a la brasa|restaurantes?)\b/.test(q)?[['restaurantes','restaurante'],['comida','alimentacion']]:/\b(comida|alimentacion)\b/.test(q)?[['comida','alimentacion']]:[]
+ const q=norm(action.descripcion||'');if(!['ingreso','egreso'].includes(action.tipo))return ''
+ const groups=action.tipo==='ingreso'?(/\b(sueldo|salario|nomina)\b/.test(q)?[['sueldo','salario']]:[['otros ingresos']]):/\b(transporte|pasaje|taxi|bus|metro)\b/.test(q)?[['transporte']]:/\b(perif[e]?r[i]?icos|perifiericos|computador[a]?|laptop|teclado|mouse|monitor|tecnologia)\b/.test(q)?[['tecnologia']]:/\b(hamburguesas?|pizza|pollo a la brasa|restaurantes?)\b/.test(q)?[['restaurantes','restaurante'],['comida','alimentacion']]:/\b(comida|alimentacion)\b/.test(q)?[['comida','alimentacion']]:[]
  const eligible=categories.filter(c=>c.tipo===action.tipo&&c.activa!==false&&(!c.parent_id||categories.some(p=>p.id===c.parent_id&&p.activa!==false)))
  for(const names of groups){const matches=eligible.filter(c=>names.includes(norm(c.nombre)));if(matches.length)return matches.length===1?String(matches[0].id):''}
  return ''

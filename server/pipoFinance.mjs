@@ -1,7 +1,7 @@
 // Local read-only financial tools. All requests use the verified user's JWT and RLS.
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[¿?¡!.,]/g,'').trim().replace(/\s+/g,' ')
 export function financeIntent(text){
- const q=normalize(text).replace(/^pipo\s+/, '')
+ const q=normalize(text).replace(/^[-–—]\s*/, '').replace(/^pipo\s+/, '')
  if(/\b(registra|crea|agrega|borra|elimina|modifica|transfiere|paga|actualiza|quiero crear|quiero registrar)\b/.test(q))return null
  if(/\b(si gano|si gasto|gano|ganara|supongamos|hipotetico)\b/.test(q))return null
  if(/\b(preocupad[oa] por mis finanzas|no logro ahorrar|no consigo ahorrar|no puedo ahorrar|no logre ahorrar|no ahorro nada|no me alcanza|no estoy ahorrando)\b/.test(q)&&! /\b(si|supongamos|ejemplo)\b/.test(q))return 'saving'
@@ -13,13 +13,13 @@ export function financeIntent(text){
  if(/\b(gastando demasiado|en que gastos podria ahorrar|en que puedo ahorrar|que gastos puedo reducir)\b/.test(q))return 'saving'
  if(/^(mis cuentas|ver mis cuentas|que cuentas tengo|mis tarjetas|ver mis tarjetas)$/.test(q))return 'accounts'
  if(/\b(saldo bancario|saldo de mi|saldo en mi|cuanto dinero tengo|cuanto tengo en)\b/.test(q))return 'balance'
- if(/^(mis metas|ver mis metas|como van mis metas|cuanto tengo ahorrado en mis metas|mis metas de ahorro)$/.test(q))return 'goals'
+ if(/^(mis metas|ver mis metas|como van mis metas(?: de ahorro)?|cuanto tengo ahorrado en mis metas|mis metas de ahorro)$/.test(q))return 'goals'
  if(/^(mi presupuesto|ver mi presupuesto|como va mi presupuesto|cuanto me queda de mi presupuesto|cuanto me queda del presupuesto)( este mes| de este mes| del mes pasado| mes pasado)?$/.test(q))return 'budget'
  // Only actual-finance statements, not hypothetical amounts or commands.
  if(!/\b(?:si (?:no|gano|gastara|ahorrara|tuviera)|supongamos|hipotetico|ejemplo|quisiera|deberia)\b/.test(q)&&/(?:^|\b(?:siento que|creo que|me preocupa que|la verdad es que|ya) )(?:no ahorro(?: nada)?|no estoy ahorrando(?: nada)?|no consigo ahorrar|no logro ahorrar|no puedo ahorrar|no me alcanza(?: el dinero)?|no (?:me )?alcanza ni para (?:el )?agua|gasto demasiado|estoy gastando demasiado)(?: este mes)?$/.test(q))return 'saving'
  if(/^(?:ayudame a (?:revisar|entender|organizar) mis finanzas|revisa mis finanzas|analiza mis gastos|revisa mis gastos)(?: este mes| el mes pasado| del mes pasado| de los ultimos 7 dias| esta semana)?$/.test(q))return 'monthly'
  const period='( este mes| del mes pasado| el mes pasado| mes pasado| de este mes| en los ultimos 7 dias| de los ultimos 7 dias| durante los ultimos 7 dias| durante ultimos 7 dias| los ultimos 7 dias| durante esta semana| esta semana)?$'
- const patterns=[['expenses','cuanto gaste|cuanto he gastado|cuanto gasto|mis gastos|total de gastos'],['income','cuanto gane|cuanto he ganado|cuanto ingrese|mis ingresos|total de ingresos'],['categories','en que gasto mas|en que gaste mas|gastos por categoria|cual fue mi mayor gasto'],['monthly','resumen financiero|resumen de mis finanzas|como van mis finanzas|como estan mis finanzas|mis movimientos|ver mis movimientos']]
+ const patterns=[['expenses','cuanto gaste|cuanto he gastado|cuanto gasto|mis gastos|total de gastos'],['income','cuanto gane|cuanto he ganado|cuanto ingrese|cuanto (?:dinero )?(?:recibi|he recibido)|mis ingresos|total de ingresos'],['categories','en que gasto mas|en que gaste mas|gastos por categoria|cual fue mi mayor gasto'],['monthly','resumen financiero|resumen de mis finanzas|como van mis finanzas|como estan mis finanzas|mis movimientos|ver mis movimientos']]
  for(const [intent,pattern] of patterns)if(new RegExp('^(?:'+pattern+')'+period).test(q))return intent
  return null
 }

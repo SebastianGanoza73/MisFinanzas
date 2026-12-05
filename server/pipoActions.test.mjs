@@ -11,7 +11,7 @@ test('local calendar and explicit financial drafts',()=>{
  assert.equal(parseAction('Crea un presupuesto mensual de 800 soles',now).periodo,'2026-11-01')
 })
 test('hypothetical, read, unsupported and ambiguous intents',()=>{
- for(const q of ['Si gasto 25 soles','No registres un gasto','¿Cuánto gasté este mes?','Borra una cuenta','Quiero transferir 25 soles','Gasté 25 soles ayer','Gasté 20 dólares','Crea un presupuesto para delivery de 300 soles'])assert.equal(parseAction(q,now),null,q)
+ for(const q of ['Si gasto 25 soles','No registres un gasto','¿Cuánto gasté este mes?','Borra una cuenta','Quiero transferir 25 soles','Gasté 25 soles mañana','Gasté 20 dólares','Crea un presupuesto para delivery de 300 soles'])assert.equal(parseAction(q,now),null,q)
  assert.equal(parseAction('Gasté 20 y 30 soles',now).monto,'')
  assert.equal(parseAction('Gasté 3,000 soles',now).monto,'')
 })

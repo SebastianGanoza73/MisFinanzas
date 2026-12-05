@@ -51,7 +51,7 @@ export default function PipoPanel({onClose}){
  const {user}=useAuth();const {locked}=useSessionAccess();const navigate=useNavigate();const location=useLocation()
  const [initialRequest]=useState(()=>({draft:typeof location.state?.pipoDraft==='string'?location.state.pipoDraft.slice(0,2000):'',auto:location.state?.pipoAutoSend===true}));
  useEffect(()=>{if(location.state?.pipoAutoSend)navigate(location.pathname,{replace:true,state:null})},[location.state,location.pathname,navigate])
- return <Chat key={`${user?.id||'guest'}:${locked}`} initialDraft={initialRequest.draft} autoSend={initialRequest.auto} owner={locked?null:user?.id} enabled={!!user&&!locked} onClose={onClose||(()=>navigate('/'))}/> 
+ return <Chat key={`${user?.id||'guest'}:${locked}`} initialDraft={initialRequest.draft} autoSend={initialRequest.auto} owner={locked?null:user?.id} enabled={!!user&&!locked} onClose={onClose||(()=>navigate('/'))}/>
 }
 function Chat({onClose,owner,enabled,initialDraft,autoSend}){
  const pendingAuto=useRef(autoSend?initialDraft.trim():'')
