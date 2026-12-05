@@ -18,7 +18,7 @@ import {useAuth} from '../context/AuthContext'
 import {useSessionAccess} from './SessionGate'
 import {supabase} from '../lib/supabase'
 import {Capacitor} from '@capacitor/core'
-import {pipoEndpoint,PIPO_CLOUD_BUILD} from '../lib/pipoCloud.mjs'
+import {pipoEndpoint,PIPO_CLOUD_BUILD,requestPipo} from '../lib/pipoCloud.mjs'
 import {greetingFor,currentDisplayName} from '../lib/pipoGreeting.mjs'
 import {openHistory,olderHistory,saveTurn,resetHistory,flattenTurns} from '../lib/pipoHistory'
 import './pipo-chat.css'
@@ -29,7 +29,7 @@ const native=Capacitor.isNativePlatform()
 const local=import.meta.env.DEV&&!native&&['localhost','127.0.0.1'].includes(window.location.hostname)
 const endpoint=pipoEndpoint({native,configured:import.meta.env.VITE_PIPO_API_URL})
 const cloudMode=local?'local':endpoint?'cloud':'actions'
-const cloudNote=cloudMode==='local'?'Motor local de desarrollo.':cloudMode==='cloud'?'Modo financiero beta · Consultas verificadas y registros con tus permisos.':'Registro inteligente disponible. Las consultas remotas aún no están configuradas.'
+const cloudNote=cloudMode==='local'?'Motor local de desarrollo.':cloudMode==='cloud'?'PIPO Cloud · Consultas verificadas y registros con tus permisos. Conversación libre con IA en pruebas.':'Registro inteligente disponible. Las consultas remotas aún no están configuradas.'
 const phrases=['Poniendo mis aletas a trabajar…','Preparando mi respuesta…','Un momento…']
 const animationDurations={wave:1080,success:1050,celebration:1800,warning:1380,analyzing:1800,idle:2600,error:1450,goodbye:1280}
 function cleanContext(text){return text.replace(/\s*\(Dentro de mi mundo ficticio\.\)/gi,'').trim()}
@@ -127,9 +127,7 @@ function Chat({onClose,owner,enabled,initialDraft,autoSend}){
    }
    if(directGreeting){answer=directGreeting;done=true;setWave(true);setPartial(answer)}else{
    if(!endpoint)throw Error('Puedo preparar registros desde este chat. Las consultas financieras requieren configurar el servidor de Glacio.')
-   const response=await fetch(endpoint,{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({messages:next}),signal:ctrl.signal})
-   if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.error||'PIPO no está disponible.')}
-   if(!response.body||!response.headers.get('content-type')?.includes('application/x-ndjson'))throw Error('El servidor de PIPO todavía no está disponible. Comprueba su despliegue.')
+   const response=await requestPipo(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({messages:next}),signal:ctrl.signal})
    const reader=response.body.getReader(),decoder=new TextDecoder();let pending='',shown=0
    const reveal=()=>{if(ctrl.structured)return;const chars=Array.from(answer);shown=Math.min(chars.length,shown+Math.max(1,Math.ceil((chars.length-shown)/18)));setPartial(chars.slice(0,shown).join(''))}
    const timer=setInterval(reveal,12)

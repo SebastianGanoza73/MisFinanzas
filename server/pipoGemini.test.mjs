@@ -13,7 +13,7 @@ test('Gemini only receives fixed synthetic prompt, never conversation, name, JWT
  const m=[{role:'user',content:'PRIVATE_AMOUNT 1234'},{role:'assistant',content:'PRIVATE_FINANCE'},{role:'user',content:'Probar Gemini'}]
  assert.match(await extract(await h(req(m))),/Prueba de Gemini correcta/);assert.equal(calls.length,2)
  assert.match(await extract(await h(req(m))),/pausa/);assert.equal(calls.length,3)
- assert.match(await extract(await h(req([{role:'user',content:'Sabes nadar?'}]))),/modo financiero beta/);assert.equal(calls.length,4)
+ assert.match(await extract(await h(req([{role:'user',content:'Sabes nadar?'}]))),/mascota pingüino/);assert.equal(calls.length,4)
  assert.equal((await h(req(m,''))).status,401);assert.equal(calls.length,4)
 })
 test('Gemini fails closed without Preview or key, and does not echo provider error',async()=>{

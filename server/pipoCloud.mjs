@@ -3,6 +3,8 @@ import {currentDisplayName} from '../src/lib/pipoGreeting.mjs'
 import {resolveFinanceQuery,financialAnswer,capabilitiesAnswer} from './pipoFinance.mjs'
 import {createGeminiDemo,isGeminiDemo} from './pipoGemini.mjs'
 import {unsupportedAction} from './pipoIntent.mjs'
+import {conversationalReply,clarificationReply} from './pipoConversation.mjs'
+import {PIPO_CLOUD_BUILD} from '../src/lib/pipoCloud.mjs'
 
 const maxBody=24000
 const validMessages=messages=>Array.isArray(messages)&&messages.length>=1&&messages.length<=9&&messages.at(-1)?.role==='user'&&messages.every((m,i)=>m&&m.role===(i%2===0?'user':'assistant')&&typeof m.content==='string'&&m.content.trim()&&m.content.length<=2000)&&messages.reduce((n,m)=>n+m.content.length,0)<=6000
@@ -26,7 +28,7 @@ export function createPipoCloud({supabaseUrl,anonKey,allowedOrigins=[],fetchImpl
  return async function handler(request){
   const origin=request.headers.get('origin'),same=new URL(request.url).origin
   const allowed=origin!==null&&(origins.has(origin)||origin===same)
-  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'}:{})}
+  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Glacio-Pipo-Build':PIPO_CLOUD_BUILD,'Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'}:{})}
   const fail=(status,error)=>Response.json({error},{status,headers})
   const success=(text,extra={})=>new Response(JSON.stringify({text:cleanPipoText(text).slice(0,11000),...extra})+'\n'+JSON.stringify({done:true})+'\n',{headers:{...headers,'Content-Type':'application/x-ndjson; charset=utf-8'}})
   if(origin&&!allowed)return fail(403,'Origen no permitido.')
@@ -53,7 +55,7 @@ export function createPipoCloud({supabaseUrl,anonKey,allowedOrigins=[],fetchImpl
    if(unsupportedAction(question))return success('No he guardado ningún cambio. Indícame el movimiento o registro que quieres preparar y sus datos. No realizo operaciones bancarias.')
    const query=resolveFinanceQuery(messages)
    if(query){const text=await financialAnswer({...query,userId:user.id,supabaseUrl:database,anonKey,authorization,fetchImpl:safeFetch,signal:ctrl.signal});return success(text,{structured:true})}
-   return success('Por ahora estoy en modo financiero beta. Puedo revisar tus ingresos, gastos, cuentas, presupuestos y metas, y ayudarte a preparar registros. La conversación libre con IA aún no está habilitada. Escribe «Probar Gemini» para una prueba ficticia de conexión en Preview. Prueba «¿Cuánto gasté este mes?» o «Gasté 12 soles en comida con Yape».')
+   return success(conversationalReply(question)||clarificationReply(question))
   }catch{return fail(503,'No pude completar la consulta. Comprueba la conexión e inténtalo de nuevo.')}finally{clearTimeout(timeout)}
  }
 }
