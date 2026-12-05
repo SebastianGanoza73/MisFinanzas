@@ -1,3 +1,4 @@
+import { currentDisplayName } from '../lib/pipoGreeting.mjs'
 import {GlacioField} from '../components/GlacioSelect'
 import { BiometricSettings } from '../components/SessionGate'
 import PremiumHeading from '../components/PremiumHeading'
@@ -29,7 +30,7 @@ function Row({ icon: Icon, color='#168563', title, detail, to, onClick, danger=f
 export default function Ajustes(){
  const {user,signOut}=useAuth(); const {mode,toggleMode}=useMode(); const {theme,changeTheme}=useTheme(); const navigate=useNavigate()
  const [modal,setModal]=useState(null); const [name,setName]=useState(''); const [password,setPassword]=useState(''); const [confirm,setConfirm]=useState(''); const [current,setCurrent]=useState(''); const [prefs,setPrefs]=useState(defaults); const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false)
- const nombre=user?.user_metadata?.display_name||user?.user_metadata?.full_name||'Mi cuenta'; const lite=mode==='lite'; const android=import.meta.env.VITE_ANDROID_DOWNLOAD_URL
+ const nombre=currentDisplayName(user)||'Mi cuenta'; const lite=mode==='lite'; const android=import.meta.env.VITE_ANDROID_DOWNLOAD_URL
  async function open(type){setError('');setName(nombre==='Mi cuenta'?'':nombre);setPassword('');setConfirm('');setCurrent('');setPrefs(readPrefs(user?.id));setModal(type);if(type==='avisos'){const {data,error}=await supabase.from('notification_preferences').select('aprobaciones,recordatorios,presupuesto,metas,resumen,consejos,hora').eq('user_id',user.id).maybeSingle();if(error)setError(error.message);else if(data)setPrefs({...data,hora:data.hora.slice(0,5)})}}
  function close(){if(!busy){setModal(null);setError('');setPassword('');setConfirm('');setCurrent('')}}
  async function save(e){e.preventDefault();if(busy||!['perfil','password','avisos','salir'].includes(modal))return;setError('');setBusy(true);try{

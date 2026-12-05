@@ -19,7 +19,7 @@ import {useSessionAccess} from './SessionGate'
 import {supabase} from '../lib/supabase'
 import {Capacitor} from '@capacitor/core'
 import {pipoEndpoint,PIPO_CLOUD_BUILD} from '../lib/pipoCloud.mjs'
-import {greetingFor} from '../lib/pipoGreeting.mjs'
+import {greetingFor,currentDisplayName} from '../lib/pipoGreeting.mjs'
 import {openHistory,olderHistory,saveTurn,resetHistory,flattenTurns} from '../lib/pipoHistory'
 import './pipo-chat.css'
 import './pipo-smart.css'
@@ -118,12 +118,16 @@ function Chat({onClose,owner,enabled,initialDraft,autoSend}){
   const next=[...history,{role:'user',content}];let answer='',done=false,truncated=false
   try{
    const {data:{session}}=await supabase.auth.getSession();if(session?.user?.id!==owner||ctrl.signal.aborted)throw Error('Sesión no disponible.')
-   const {data:profile}=await supabase.from('profiles').select('display_name').eq('user_id',owner).maybeSingle()
-   const displayName=profile?.display_name||session.user.user_metadata?.full_name||''
-   const directGreeting=greetingFor(content,displayName)
+   let directGreeting=null
+   if(greetingFor(content,'')){
+    // Fetch the current authenticated user for each new greeting, including edits on another device.
+    const {data,error}=await supabase.auth.getUser()
+    if(ctrl.signal.aborted||!alive.current||(!error&&data?.user?.id!==owner))throw Error('La sesión cambió.')
+    directGreeting=greetingFor(content,error?'':currentDisplayName(data.user))
+   }
    if(directGreeting){answer=directGreeting;done=true;setWave(true);setPartial(answer)}else{
    if(!endpoint)throw Error('Puedo preparar registros desde este chat. Las consultas financieras requieren configurar el servidor de Glacio.')
-   const response=await fetch(endpoint,{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({messages:next,displayName}),signal:ctrl.signal})
+   const response=await fetch(endpoint,{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({messages:next}),signal:ctrl.signal})
    if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.error||'PIPO no está disponible.')}
    if(!response.body||!response.headers.get('content-type')?.includes('application/x-ndjson'))throw Error('El servidor de PIPO todavía no está disponible. Comprueba su despliegue.')
    const reader=response.body.getReader(),decoder=new TextDecoder();let pending='',shown=0

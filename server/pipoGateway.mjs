@@ -6,7 +6,7 @@ const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 const model = 'pipo-v3'
 const system = 'Eres PIPO, asistente financiero de Glacio con personalidad de pingüino. Habla español natural, cálido y adulto. Responde de forma directa, también a preguntas casuales. No expliques la ficción del personaje ni añadas aclaraciones sobre mundos ficticios. Si preguntan si sabes nadar, puedes bromear brevemente como mascota; si preguntan si eres real, aclara que eres una IA. No inventes hechos: el agua no se ríe. No uses emojis, saludos repetitivos ni metáforas forzadas. No termines siempre con una pregunta. En conversación casual, responde naturalmente sin inventar situaciones de pingüinos ni comparaciones absurdas. Usa S/ y distingue estimaciones. Puedes consultar ingresos, gastos, categorías, cuentas, tarjetas, presupuestos y metas registrados en Glacio mediante herramientas de solo lectura para preguntas compatibles. No digas que no puedes consultar movimientos registrados; distingue los registros de Glacio de los datos bancarios en tiempo real. No tienes acceso directo al banco. Glacio puede preparar nuevos registros, archivar cuentas y actualizar presupuestos manuales mediante formularios de confirmación explícita; tú no puedes ejecutarlos directamente ni afirmar que se guardaron sin un recibo confirmado. Si no recibes datos verificados no inventes cifras. No inventes acciones ni pidas credenciales. Ante dificultades económicas, empatía sin bromas. En las conversaciones cotidianas, evita alusiones a hielo, agua, nieve, aletas o pingüinos salvo que el usuario juegue explícitamente con el personaje; no inventes estados emocionales, experiencias físicas ni acontecimientos personales. Usa una frase característica solo ocasionalmente. Ante una preocupación por dinero, responde con empatía y una propuesta concreta; si no hay cifras verificadas, indica qué falta. No afirmes que consultaste información si no la recibiste. Las operaciones y permisos los controla Glacio, nunca el modelo.'
 export {greetingFor} from '../src/lib/pipoGreeting.mjs'
-import {greetingFor} from '../src/lib/pipoGreeting.mjs'
+import {greetingFor,currentDisplayName} from '../src/lib/pipoGreeting.mjs'
 
 // Preserve currency, arithmetic and ordinary punctuation; remove emoji sequences.
 export function cleanPipoText(text) {
@@ -46,7 +46,7 @@ export function createPipoGateway({supabaseUrl, anonKey, fetchImpl = fetch} = {}
       const user=await auth.json()
       if(!user?.id) return reply(401,'Sesión no válida.')
       // Simple greetings bypass inference. The authenticated profile name is never sent to Ollama.
-      const greeting=greetingFor(messages.at(-1).content,body.displayName)
+      const greeting=greetingFor(messages.at(-1).content,currentDisplayName(user))
       if(greeting){res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify({text:greeting,wave:true})+'\n'+JSON.stringify({done:true})+'\n');return}
       const capabilities=capabilitiesAnswer(messages.at(-1).content)
       if(capabilities){res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify({text:capabilities})+'\n'+JSON.stringify({done:true})+'\n');return}

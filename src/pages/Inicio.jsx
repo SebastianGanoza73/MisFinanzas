@@ -4,6 +4,7 @@ import ModalOverlayPortal from '../components/ModalOverlayPortal'
 import PremiumHeading from '../components/PremiumHeading'
 import PresupuestoMensual from '../components/PresupuestoMensual'
 import { useAuth } from '../context/AuthContext'
+import { currentDisplayName } from '../lib/pipoGreeting.mjs'
 import { supabase } from '../lib/supabase'
 import BorderBeam from '../components/BorderBeam'
 import { estiloCategoria } from '../components/fluentCategorias'
@@ -33,7 +34,7 @@ export default function Inicio() {
   const { movimientos, loading, error, addMovimiento, updateMovimiento, deleteMovimiento, refetch, refreshing } = useMovimientos()
   const { metas, loading: loadingMetas } = useMetas()
   const {user}=useAuth(), uid=user?.id
-  const nombre=(user?.user_metadata?.display_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0]
+  const nombre=currentDisplayName(user).split(/\s+/)[0]
   const today=fechaLocal(new Date())
   const [range,setRange]=useState(()=>rangoRapido('Este mes')), [label,setLabel]=useState('Este mes'), [menu,setMenu]=useState(''), [modal,setModal]=useState(''), [active,setActive]=useState('gastos')
   const [catalog,setCatalog]=useState({cats:[],accounts:[]}),[dataError,setDataError]=useState(''),[catalogLoading,setCatalogLoading]=useState(true)
