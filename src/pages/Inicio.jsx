@@ -1,3 +1,4 @@
+import CategoryBreakdown from '../components/CategoryBreakdown'
 import PipoProactive from '../components/PipoProactive'
 import ModalOverlayPortal from '../components/ModalOverlayPortal'
 import PremiumHeading from '../components/PremiumHeading'
@@ -10,25 +11,26 @@ import { fechaLocal, fechaObj, sumarDias, distancia } from '../lib/recordatorios
 import { rangoRapido, filtrar, suma } from '../lib/dinero'
 import './mi-dinero.css'
 import './inicio-premium.css'
-import { ArrowDownLeft, ArrowUpRight, List, ChartColumn, Download, CalendarDays, Wallet, Target, Utensils, Car, ShoppingBag, Home, HeartPulse, GraduationCap, Briefcase, Sparkles, ArrowRight, Receipt, TrendingUp, ChevronDown, PieChart, SlidersHorizontal, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
-import { useState, useMemo, useEffect } from 'react'
+import { ArrowDownLeft, ArrowUpRight, List, ChartColumn, Download, CalendarDays, Wallet, Target, Utensils, Car, ShoppingBag, Home, HeartPulse, GraduationCap, Briefcase, Sparkles, ArrowRight, Receipt, TrendingUp, ChevronDown, PieChart, SlidersHorizontal, ChevronLeft, ChevronRight, Search, X, RefreshCw } from 'lucide-react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMetas } from '../hooks/useMetas'
 import { useMovimientos } from '../hooks/useMovimientos'
 import MovimientoModal from '../components/MovimientoModal'
 import MovimientoAcciones from '../components/MovimientoAcciones'
 import ConfirmModal from '../components/ConfirmModal'
+import { isPullRefresh } from '../lib/financeRefresh.mjs'
 import { formatFecha, formatMoney } from '../lib/formatters'
 
 function HomeFold({title,Icon,summary,children,tone="budget"}){return <details className="group min-w-0 rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900"><summary className="flex cursor-pointer list-none items-center gap-3 p-4 focus-visible:outline-2 [&::-webkit-details-marker]:hidden"><span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone==="goal"?"gl-brand-icon":tone==="analysis"?"gl-analysis-icon":"gl-brand-icon"}`}><Icon size={18}/></span><span className="min-w-0 flex-1 text-sm font-semibold">{title}</span><span className="text-right text-xs text-gray-500 dark:text-gray-400">{summary}</span><ChevronDown size={15} className="shrink-0 text-gray-500 group-open:rotate-180"/></summary><div className="space-y-3 border-t border-gray-100 p-4 dark:border-gray-800">{children}</div></details>}
 function Emoji({cat={}}){const {key,item,color}=estiloCategoria(cat||{});const [failed,setFailed]=useState(false);useEffect(()=>setFailed(false),[key]);return <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{backgroundColor:color+'20'}}>{failed?<span>{item.emoji}</span>:<img src={`/fluent-emoji/${key}.png`} alt="" className="size-6 object-contain" onError={()=>setFailed(true)}/>}</span>}
-function Dialog({title,onClose,children}){useEffect(()=>{const cb=e=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',cb);return()=>document.removeEventListener('keydown',cb)},[onClose]);return <ModalOverlayPortal><div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl dark:bg-gray-900 sm:rounded-3xl"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button aria-label="Cerrar" onClick={onClose} className="rounded-full bg-gray-100 p-2 dark:bg-gray-800"><X size={18}/></button></div>{children}</section></div></ModalOverlayPortal>}
+function Dialog({title,onClose,children}){useEffect(()=>{const cb=e=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',cb);return()=>document.removeEventListener('keydown',cb)},[onClose]);return <ModalOverlayPortal onBack={onClose} confirmBack><div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl dark:bg-gray-900 sm:rounded-3xl"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button aria-label="Cerrar" onClick={onClose} className="rounded-full bg-gray-100 p-2 dark:bg-gray-800"><X size={18}/></button></div>{children}</section></div></ModalOverlayPortal>}
 
 export default function Inicio() {
   const navigate=useNavigate()
   const [pipoDraft,setPipoDraft]=useState('')
-  const openPipo=(draft='')=>navigate('/pipo',{state:{pipoDraft:draft.trim().slice(0,2000)}})
-  const { movimientos, loading, error, addMovimiento, updateMovimiento, deleteMovimiento } = useMovimientos()
+  const openPipo=(draft='')=>navigate('/pipo',{state:{pipoDraft:draft.trim().slice(0,2000),pipoAutoSend:!!draft.trim()}})
+  const { movimientos, loading, error, addMovimiento, updateMovimiento, deleteMovimiento, refetch, refreshing } = useMovimientos()
   const { metas, loading: loadingMetas } = useMetas()
   const {user}=useAuth(), uid=user?.id
   const nombre=(user?.user_metadata?.display_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0]
@@ -38,6 +40,11 @@ export default function Inicio() {
   const [cats,setCats]=useState([]),[accounts,setAccounts]=useState([]),[draftCats,setDraftCats]=useState([]),[draftAccounts,setDraftAccounts]=useState([]),[search,setSearch]=useState(''),[calendar,setCalendar]=useState(today.slice(0,7)),[start,setStart]=useState(null)
   const [filtro,setFiltro]=useState('todos')
   const [radarRevision,setRadarRevision]=useState(0)
+  const pull=useRef(null)
+  const refreshHome=()=>{if(refreshing)return;void refetch();setRadarRevision(x=>x+1)}
+  function startPull(e){pull.current=null;if(e.touches.length!==1||window.scrollY>2||document.querySelector('dialog[open]')||e.target.closest('button,input,select,textarea,[role=dialog]'))return;for(let el=e.target;el;el=el.parentElement){if(el.scrollTop>2)return}const t=e.touches[0];pull.current={x:t.clientX,y:t.clientY}}
+  function endPull(e){const t=e.changedTouches[0],start=pull.current;pull.current=null;if(t&&window.scrollY<=2&&isPullRefresh(start,{x:t.clientX,y:t.clientY}))refreshHome()}
+
   const [budgetSummary,setBudgetSummary]=useState(null)
   useEffect(()=>{let live=true;setCatalogLoading(true);setCatalog({cats:[],accounts:[]});setDataError('');if(!uid){setCatalogLoading(false);return}Promise.all(['categorias','cuentas'].map(t=>supabase.from(t).select('*').eq('user_id',uid))).then(rs=>{if(!live)return;setCatalog({cats:rs[0].data||[],accounts:rs[1].data||[]});setDataError(rs.filter(r=>r.error).map(r=>r.error.message).join(' · '));setCatalogLoading(false)}).catch(e=>{if(live){setDataError(e.message);setCatalogLoading(false)}});return()=>{live=false}},[uid])
   useEffect(()=>{if(!menu)return;const close=e=>{if(e.key==='Escape'){setMenu('');setStart(null)}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close)},[menu])
@@ -62,25 +69,14 @@ export default function Inicio() {
 
   const panel = 'min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900'
   const linkStyle = 'inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300'
-  const gastos = useMemo(() => {
-    const grupos = {}
-    filtered.filter(m => m.tipo === 'egreso').forEach(m => {
-      const nombre = m.categorias?.nombre || 'Sin categoría'
-      grupos[nombre] = (grupos[nombre] || 0) + Number(m.monto)
-    })
-    return Object.entries(grupos).sort((a,b) => b[1]-a[1])
-  }, [filtered])
-  const colores = ['#2FB481','#D99A28','#5785C5','#A47ACB','#D97768','#64748B']
-  const segmentos = gastos.map(([nombre,monto],i)=>({nombre,monto,color:colores[i%colores.length]}))
-  let acumulado = 0
-  const gradiente = segmentos.map(({monto,color})=>{const inicio=acumulado; acumulado+=egresosMes>0?monto/egresosMes*100:0; return `${color} ${inicio}% ${acumulado}%`}).join(',')
+  const categoryGroups = useMemo(()=>{const groups=new Map();const catalogMap=new Map(catalog.cats.map(c=>[c.id,c]));for(const m of filtered){if(m.tipo!=='egreso')continue;const id=m.categoria_id||'sin';const cat=catalogMap.get(id)||m.categorias||{nombre:'Sin categoría'};const g=groups.get(id)||{id,cat,nombre:cat.nombre,color:estiloCategoria(cat).color,monto:0,count:0};g.monto+=Number(m.monto||0);g.count++;groups.set(id,g)}return [...groups.values()].sort((a,b)=>b.monto-a.monto)},[filtered,catalog.cats])
  const choose=p=>{setRange(rangoRapido(p,today));setLabel(p);setStart(null);setMenu('')};const [cy,cm]=calendar.split('-').map(Number);const changeMonth=n=>setCalendar(fechaLocal(new Date(cy,cm-1+n,1)).slice(0,7));function selectDay(s){if(!start){setStart(s);return}const next=[start,s].sort();if(distancia(next[1],next[0])>365){setStart(s);return;}setRange(next);setLabel('Personalizado');setStart(null);setMenu('')}
   const openFilters=()=>{setDraftCats(cats);setDraftAccounts(accounts);setSearch('');setMenu('');setModal('filters')}
   const pill='flex items-center justify-center gap-2 rounded-full bg-[#e4f3ec] px-3 py-2 text-xs font-medium text-[#123c30] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2'
   const muted='text-xs text-gray-500 dark:text-gray-400'
   const short=v=>fechaObj(v).toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" onTouchStart={startPull} onTouchEnd={endPull} onTouchCancel={()=>{pull.current=null}}> 
       <section className="mf-money-hero mf-inicio-hero rounded-[24px] text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <PremiumHeading home>{nombre?`¡Hola, ${nombre}!`:'¡Hola!'}</PremiumHeading>
@@ -117,7 +113,7 @@ export default function Inicio() {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="space-y-5 min-w-0">
           <section className={panel}>
-            <div className="mb-4 flex items-center justify-between gap-2"><h2 className="font-bold">Actividad reciente</h2><Link to="/historial" className={linkStyle}>Ver todos <ArrowRight size={15}/></Link></div>
+            <div className="mb-4 flex items-center justify-between gap-2"><h2 className="font-bold">Actividad reciente</h2><button type="button" aria-label="Actualizar actividad reciente" title="Actualizar" disabled={refreshing} onClick={refreshHome} className="ml-auto grid size-9 shrink-0 place-items-center rounded-xl border border-gray-200 text-brand-700 dark:border-gray-700 dark:text-brand-300"><RefreshCw size={17} className={refreshing?'animate-spin':''}/></button><Link to="/historial" className={linkStyle}>Ver todos <ArrowRight size={15}/></Link></div>
             <div className="mb-3 flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">{[['todos','Todos'],['ingreso','Ingresos'],['egreso','Gastos']].map(([v,l])=><button key={v} onClick={()=>setFiltro(v)} aria-pressed={filtro===v} className={'rounded-lg px-3 py-1.5 text-xs font-medium '+(filtro===v?'bg-white shadow-sm dark:bg-gray-700':'text-gray-500 dark:text-gray-300')}>{l}</button>)}</div>
             {loading ? <p className="text-sm text-gray-500">Cargando movimientos…</p> : !recientes.length ? <p className="text-sm text-gray-500">No hay movimientos con este filtro.</p> : <div className="divide-y divide-gray-100 dark:divide-gray-800">
               {recientes.slice(0,4).map(m => {return <button key={m.id} onClick={()=>setSeleccionado(m)} className="flex w-full items-center gap-3 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800">
@@ -139,15 +135,14 @@ export default function Inicio() {
           <HomeFold title="Análisis de gastos" Icon={PieChart} tone="analysis" summary={loading?"Cargando…":formatMoney(egresosMes)}>
             <div className="flex items-center justify-between gap-2 mb-4"><span className="text-xs text-gray-500">Distribución por categoría</span><Link to="/mi-dinero" className={linkStyle}>Análisis <ArrowRight size={15}/></Link></div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Gastos por categoría · Periodo seleccionado</p>
-            {!loading && egresosMes>0 && <div className="mb-5 flex justify-center"><div role="img" aria-label="Distribución de gastos por categoría" className="relative grid size-40 place-items-center rounded-full" style={{background:`conic-gradient(${gradiente})`}}><div className="grid size-28 place-content-center rounded-full bg-white text-center dark:bg-gray-900"><span className="text-xs text-gray-500">Gastos</span><strong className="text-lg">{formatMoney(egresosMes)}</strong></div></div></div>}
-            {loading ? <p className="text-sm text-gray-500">Cargando…</p> : !gastos.length ? <p className="text-sm text-gray-500">No hay gastos en este periodo.</p> : gastos.map(([nombre,monto],i) => <div key={nombre} className="mb-4 last:mb-0"><div className="flex justify-between gap-2 text-sm mb-2"><span className="truncate">{nombre}</span><strong>{formatMoney(monto)}</strong></div><div className="h-2 rounded-full bg-gray-100 dark:bg-gray-800"><div className="h-full rounded-full" style={{backgroundColor:colores[i%colores.length],width:`${egresosMes>0?Math.min(100,monto/egresosMes*100):0}%`}}/></div></div>)}
+            {loading?<p className="text-sm text-gray-500">Cargando…</p>:!categoryGroups.length||egresosMes<=0?<p className="text-sm text-gray-500">No hay gastos en este periodo.</p>:<CategoryBreakdown groups={categoryGroups} total={egresosMes} label="Gastos"/>}
           </HomeFold>
         </div>
         <div className="min-w-0 space-y-4 ">
           <section className={panel+' space-y-4'}>
             <div className="flex items-center gap-3"><img src="/glacio/pipo/avatars/pipo-avatar.webp" alt="" className="size-12 object-contain"/><div><h2 className="font-bold">PIPO</h2><p className={muted}>Tu compañero financiero</p></div></div>
             <div className="rounded-xl bg-brand-50 p-3 dark:bg-gray-800"><p className="text-sm font-semibold">¡Choca esa aleta!</p><p className="mt-1 text-xs text-gray-600 dark:text-gray-300">¿Qué quieres hacer con tus finanzas hoy?</p></div>
-            <form onSubmit={e=>{e.preventDefault();openPipo(pipoDraft)}} className="flex items-center gap-2 rounded-full border border-gray-200 p-1.5 dark:border-gray-700"><input aria-label="Pregunta para PIPO" maxLength={2000} value={pipoDraft} onChange={e=>setPipoDraft(e.target.value)} placeholder="Pregúntale a PIPO…" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"/><button aria-label="Abrir chat con pregunta" className="grid size-9 shrink-0 place-items-center rounded-full gl-primary"><ArrowRight size={18}/></button></form>
+            <form onSubmit={e=>{e.preventDefault();openPipo(pipoDraft)}} className="mf-pipo-home-input flex items-center gap-2 rounded-full border border-gray-200 p-1.5 dark:border-gray-700"><input aria-label="Pregunta para PIPO" maxLength={2000} value={pipoDraft} onChange={e=>setPipoDraft(e.target.value)} placeholder="Pregúntale a PIPO…" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"/><button aria-label="Abrir chat con pregunta" className="grid size-9 shrink-0 place-items-center rounded-full gl-primary"><ArrowRight size={18}/></button></form>
             <div className="flex flex-wrap gap-2">{['Analiza mis gastos','¿Cómo van mis metas?'].map(q=><button key={q} type="button" onClick={()=>openPipo(q)} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs dark:border-gray-700">{q}</button>)}</div>
             <Link to="/pipo" className={linkStyle}>Abrir conversación <ArrowRight size={15}/></Link>
           </section>

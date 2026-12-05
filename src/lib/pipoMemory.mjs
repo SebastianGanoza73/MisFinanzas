@@ -15,3 +15,14 @@ export function memorySuggestion(action,rules,categories){
  const ids=[...new Set(matches.map(r=>String(r.category_id)))];
  return {matched:true,id:ids.length===1&&categories.some(c=>String(c.id)===ids[0]&&activeCategory(c,categories))?ids[0]:''};
 }
+
+export function memoryQuestion(text){const q=memoryNorm(text);return /^(?:pipo )?(?:que recuerdas de mi|que recuerdas|que tienes guardado|que sabes de mi|que reglas recuerdas)$/.test(q)?'list':/\b(?:en que categoria|como clasificarias|como categorizarias)\b/.test(q)?'category':null}
+export function memoryAnswer(text,data){
+ const kind=memoryQuestion(text);if(!kind)return null
+ const rules=data.rules||[],cats=data.categories||[]
+ if(kind==='list')return (data.enabled?'Tengo activadas tus reglas de categorías.':'Tu memoria está desactivada; conservo las reglas, pero no las aplico.')+(rules.length?'\n\n'+rules.map(r=>`- ${r.term}: ${cats.find(c=>String(c.id)===String(r.category_id))?.nombre||'Categoría no disponible'}`).join('\n'):' No tienes reglas guardadas. Reiniciar la conversación elimina las reglas aprendidas; puedes volver a enseñármelas.')+'\n\nEsto es la memoria de categorías; no equivale al historial completo de conversación.'
+ if(!data.enabled)return 'La memoria de categorías está desactivada. Puedes activarla desde Preferencias de PIPO.'
+ const suggestion=memorySuggestion({tipo:'egreso',descripcion:text},rules,cats)
+ const category=cats.find(c=>String(c.id)===suggestion.id)
+ return category?`Según tu regla guardada, lo clasificaría en **${category.nombre}**. No he registrado ningún gasto.`:'No encontré una regla activa e inequívoca para ese comercio. Puedes elegir la categoría cuando registres el gasto.'
+}

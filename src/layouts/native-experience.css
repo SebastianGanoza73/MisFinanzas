@@ -1,0 +1,11 @@
+/* V4.10.3: configuration is a focused screen on mobile. */
+@media(max-width:767px){
+ .mf-standard.mf-settings-screen .mf-standard-main{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+ .mf-settings-screen .mf-premium-dock{display:none!important}
+ .mf-settings-screen .av2-row .av2-icon{display:grid;width:32px;height:32px;border-radius:10px;flex:0 0 32px}
+ .mf-settings-screen .av2-row .av2-label,.mf-settings-screen .av2-row .av2-danger{min-width:0;overflow-wrap:anywhere}
+ .mf-settings-screen .av2-row .av2-detail{max-width:28%;flex-shrink:1}
+ .mf-settings-screen .av2-row select{min-width:0;max-width:43%}
+ .mf-settings-screen .av2-row{min-height:56px;gap:10px}
+ .mf-settings-screen:has(.gl-radar-page) .mf-mobile-tools{display:none!important}
+}

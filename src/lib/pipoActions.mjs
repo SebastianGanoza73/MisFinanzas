@@ -1,7 +1,9 @@
+import {parseAdvanced,advancedKinds,advancedReceipt,advancedLabel} from './pipoAdvanced.mjs'
 // Deterministic, conservative intent parsing. Never execute model-generated commands.
 const norm=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
 export function limaToday(now=new Date()) {return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)}
 export function parseAction(text,now=new Date()) {
+ const advanced=parseAdvanced(text,limaToday(now));if(advanced)return advanced
  const raw=String(text).trim(),q=norm(raw).replace(/[¡!¿?.,]+$/,'').replace(/^pipo[, ]+/, '')
  if(raw.length<=120&&!/\b(no|nunca|si|ejemplo|todas|todos|otra)\b/.test(q)){
  const archive=q.match(/^(?:puedes )?(?:cerrar|cierra|archivar|archiva|borrar|borra|eliminar|elimina) (?:mi |la |una )?(?:tarjeta(?: de credito| de debito)?|cuenta)(?: de)? (.+)$/)
@@ -52,8 +54,8 @@ export function actionPayload(action,fields,{categories=[],accounts=[],today=lim
  default:throw Error('Acción no disponible.')
  }
 }
-export const actionLabel=a=>({movement:a.tipo==='ingreso'?'Ingreso':'Gasto',account:'Cuenta o tarjeta',goal:'Meta de ahorro',budget:'Presupuesto mensual',archive:'Cerrar cuenta o tarjeta'}[a.kind])
-export const actionReceipt=(a,data)=>{if(a.kind==='archive')return `¡Listo! Cerré ${data.nombre} en Glacio. Tus movimientos se conservan. No se ha cancelado ninguna cuenta bancaria.`;if(a.kind==='budget'&&data.updated)return `¡Listo! Actualicé tu presupuesto mensual a S/ ${Number(data.monto).toFixed(2)}.`;if(a.kind==='movement'&&data.descripcion)return `¡Listo! Se guardó tu ${a.tipo==='ingreso'?'ingreso':'gasto'}.\n\n**${data.descripcion.replace(/[\r\n*]/g,' ')}** · **${a.tipo==='ingreso'?'+':'−'}S/ ${Number(data.monto).toFixed(2)}**\n\n${data.fecha||''} · Registro en Glacio. No se ha realizado ninguna operación bancaria.${data.categoryName?`\n\nCategoría: ${String(data.categoryName).replace(/[\r\n]/g,' ')}\nCuenta: ${String(data.accountName||'Sin cuenta asignada').replace(/[\r\n]/g,' ')}`:''}`;const title=actionLabel(a),value=data.monto??data.monto_objetivo??data.linea_credito;return `¡Listo! Se guardó el registro de ${title.toLowerCase()} en Glacio${data.nombre?`: ${data.nombre}`:''}${value!=null?` · ${data.moneda==='USD'?'USD ':'S/ '}${Number(value).toFixed(2)}`:''}. No se ha realizado ninguna operación bancaria.`}
+export const actionLabel=a=>advancedKinds.includes(a.kind)?advancedLabel(a):({movement:a.tipo==='ingreso'?'Ingreso':'Gasto',account:'Cuenta o tarjeta',goal:'Meta de ahorro',budget:'Presupuesto mensual',archive:'Cerrar cuenta o tarjeta'}[a.kind])
+export const actionReceipt=(a,data)=>{if(advancedKinds.includes(a.kind))return advancedReceipt(a,data);if(a.kind==='archive')return `¡Listo! Cerré ${data.nombre} en Glacio. Tus movimientos se conservan. No se ha cancelado ninguna cuenta bancaria.`;if(a.kind==='budget'&&data.updated)return `¡Listo! Actualicé tu presupuesto mensual a S/ ${Number(data.monto).toFixed(2)}.`;if(a.kind==='movement'&&data.descripcion)return `¡Listo! Se guardó tu ${a.tipo==='ingreso'?'ingreso':'gasto'}.\n\n**${data.descripcion.replace(/[\r\n*]/g,' ')}** · **${a.tipo==='ingreso'?'+':'−'}S/ ${Number(data.monto).toFixed(2)}**\n\n${data.fecha||''} · Registro en Glacio. No se ha realizado ninguna operación bancaria.${data.categoryName?`\n\nCategoría: ${String(data.categoryName).replace(/[\r\n]/g,' ')}\nCuenta: ${String(data.accountName||'Sin cuenta asignada').replace(/[\r\n]/g,' ')}`:''}`;const title=actionLabel(a),value=data.monto??data.monto_objetivo??data.linea_credito;return `¡Listo! Se guardó el registro de ${title.toLowerCase()} en Glacio${data.nombre?`: ${data.nombre}`:''}${value!=null?` · ${data.moneda==='USD'?'USD ':'S/ '}${Number(value).toFixed(2)}`:''}. No se ha realizado ninguna operación bancaria.`}
 
 export function movementDescription(raw,tipo,account){
  let s=String(raw).trim().replace(/[,;.]?\s*(?:reg[ií]stralo|an[oó]talo|gu[aá]rdalo)[.!?]*$/i,'').replace(/[,;]?\s*(?:utilic[eé]|us[eé])\s+(?:Yape|Plin|BCP|BBVA|Interbank|Scotiabank|Falabella|efectivo)\s*$/i,'').replace(/^pipo[, ]+/i,'').replace(/^(?:hoy\s+)?(?:gasté|gaste|pagué|pague|compré|compre|recibí|recibi|me pagaron|me depositaron|(?:registra|anota|agrega|crea|quiero registrar) (?:un |una )?(?:gasto|egreso|ingreso))\s*/i,'')
@@ -79,4 +81,18 @@ export function suggestedCategory(action,categories){
  if(action.tipo!=='egreso'||!names.length)return ''
  const matches=categories.filter(c=>c.tipo===action.tipo&&c.activa!==false&&(!c.parent_id||categories.some(p=>p.id===c.parent_id&&p.activa!==false))&&names.includes(norm(c.nombre)))
  return matches.length===1?String(matches[0].id):''
+}
+
+// An explicit follow-up can reuse only the immediately preceding budget request,
+// for the same Lima calendar month. It still opens the normal confirmation card.
+export function contextualBudgetAction(text,messages,now=new Date()){
+ const q=norm(text).replace(/[.!?]+$/,'')
+ const m=q.match(/^(?:mejor )?(?:ponle|dejalo en|cambialo a|ajustalo a) (?:s\/\s*)?(\d+(?:[.,]\d{1,2})?)(?: soles)?$/)
+ if(!m||Number(m[1].replace(',','.'))<=0||Number(m[1].replace(',','.'))>9999999999.99)return null
+ const last=messages.at(-1),previous=messages.at(-2)
+ if(last?.role!=='assistant'||previous?.role!=='user'||!previous.created_at||!/^¡Listo! (?:Creé el límite mensual|Actualicé el límite mensual|Actualicé tu presupuesto mensual)/i.test(last.content))return null
+ const date=new Date(previous.created_at);if(!Number.isFinite(date.getTime())||limaToday(date).slice(0,7)!==limaToday(now).slice(0,7))return null
+ const action=parseAction(previous.content,date)
+ if(!action||!['categoryBudget','budget'].includes(action.kind))return null
+ return {...action,monto:m[1].replace(',','.')}
 }

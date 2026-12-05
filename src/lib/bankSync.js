@@ -1,3 +1,4 @@
+import {financialChanged} from './financeRefresh.mjs'
 import {tryHandsFree} from './handsFree'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { supabase } from './supabase'
@@ -45,10 +46,12 @@ export async function syncBank() {
       // Acknowledge first: if automatic approval fails, the event remains in Avisos for manual review.
       await bankNative.ack({ owner: current, id: event.id })
       bankSyncMessage = 'Movimiento enviado a Avisos para aprobación'
+      if(rev===revision) window.dispatchEvent(new Event('mf-avisos'))
       try {
         const automatic = await tryHandsFree({supabase,owner:current,event,id,token:latest.access_token,stillCurrent:()=>rev===revision&&owner===current})
         if(automatic && rev===revision){
           bankSyncMessage = 'Ingreso registrado por PIPO · Manos libres'
+          financialChanged(current)
           await bankNative.cancelPipoNotice({owner:current,id:event.id}).catch(()=>{})
           window.dispatchEvent(new Event('mf-avisos'))
         }

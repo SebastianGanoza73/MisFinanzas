@@ -1,4 +1,5 @@
-import GlacioSelect from './GlacioSelect'
+import {confirmDiscard} from '../lib/glacioDialog'
+import GlacioSelect,{accountOption} from './GlacioSelect'
 import CategorySelect from './CategorySelect'
 import ModalOverlayPortal from './ModalOverlayPortal'
 import { supabase } from '../lib/supabase'
@@ -18,7 +19,7 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
   useEffect(() => {
     let activo = true
     if (!user?.id) { setCargandoCuentas(false); return }
-    supabase.from('cuentas').select('id,nombre,activa,moneda').eq('user_id',user.id).order('nombre').then(({data,error})=>{
+    supabase.from('cuentas').select('id,nombre,activa,moneda,clase_tarjeta,tipo,color').eq('user_id',user.id).order('nombre').then(({data,error})=>{
       if (!activo) return
       if(error) setErrorCuentas(error.message)
       else setCuentas((data||[]).filter(c=>c.moneda==='PEN' && (c.activa || c.id===movimiento?.cuenta_id)))
@@ -65,10 +66,12 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
     }
   }
 
+  const dirty = monto !== String(movimiento?.monto ?? '') || categoriaId !== (movimiento?.categoria_id ?? '') || cuentaId !== (movimiento?.cuenta_id || '') || descripcion !== (movimiento?.descripcion ?? '') || comercio !== (movimiento?.comercio ?? '') || fecha !== (movimiento?.fecha ?? fechaInicial ?? getFechaLocal())
+  const requestClose = async () => { if (!loading && (!dirty || await confirmDiscard())) onClose() }
   const esIngreso = tipo === 'ingreso'
 
   return (
-    <ModalOverlayPortal><div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in">
+    <ModalOverlayPortal onBack={onClose} backBusy={loading} confirmBack={dirty}><div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in">
       <div role="dialog" aria-modal="true" aria-labelledby="movement-title" className="mf-movement-modal animate-scale-in">
         <div className="flex items-center gap-3 mb-6">
           <span className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl shrink-0 ${
@@ -79,12 +82,12 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
           <h2 id="movement-title" className="flex-1 text-xl font-bold tracking-tight">
             {esEdicion ? 'Editar' : 'Nuevo'} {esIngreso ? 'ingreso' : 'egreso'}
           </h2>
-          <button type="button" aria-label="Cerrar" onClick={onClose} disabled={loading} className="grid size-9 shrink-0 place-items-center rounded-full border border-gray-200 dark:border-gray-700"><X size={18}/></button>
+          <button type="button" aria-label="Cerrar" onClick={requestClose} disabled={loading} className="grid size-9 shrink-0 place-items-center rounded-full border border-gray-200 dark:border-gray-700"><X size={18}/></button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1.5 text-sm font-medium">{esIngreso?'Cuenta de destino (opcional)':'Medio de pago (opcional)'}
-            <GlacioSelect label={esIngreso?'Cuenta de destino':'Medio de pago'} value={cuentaId} disabled={cargandoCuentas} onChange={setCuentaId} options={[{value:'',label:'Sin cuenta asignada'},...cuentas.map(c=>({value:c.id,label:c.nombre+(!c.activa?' (Archivada)':'')})),...(cuentaId&&!cuentas.some(c=>c.id===cuentaId)?[{value:cuentaId,label:'Cuenta no disponible'}]:[])]} searchable={cuentas.length>5}/>
+            <GlacioSelect label={esIngreso?'Cuenta de destino':'Medio de pago'} value={cuentaId} disabled={cargandoCuentas} onChange={setCuentaId} options={[{value:'',label:'Sin cuenta asignada'},...cuentas.map(c=>({...accountOption(c),label:c.nombre+(!c.activa?' (Archivada)':'')})),...(cuentaId&&!cuentas.some(c=>c.id===cuentaId)?[{value:cuentaId,label:'Cuenta no disponible'}]:[])]} searchable={cuentas.length>5}/>
           </label>{errorCuentas&&<p className="text-xs text-red-500">{errorCuentas}</p>}
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Monto</span>
@@ -137,7 +140,7 @@ export default function MovimientoModal({ tipo, movimiento, fechaInicial, oculta
           <div className="flex gap-2.5 mt-1">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="flex-1 py-3 rounded-xl text-sm font-semibold border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition-all"
             >
               Cancelar

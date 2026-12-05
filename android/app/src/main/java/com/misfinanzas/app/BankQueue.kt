@@ -45,11 +45,12 @@ internal object BankQueue {
     @Synchronized fun enable(c: Context, owner: String) {
         UUID.fromString(owner)
         val old = read(c)
-        if (old.has("owner") && old.optString("owner") != owner) PipoNotifications.configure(c, false)
+        if (old.has("owner") && old.optString("owner") != owner) { PipoNotifications.configure(c, false); diagnostic(c).edit().clear().commit() }
         val state = if (old.optString("owner") == owner) old else JSONObject().put("owner", owner).put("events", JSONArray()).put("seen", JSONArray())
-        state.put("since", System.currentTimeMillis()).put("enabled", true)
+        if (!state.optBoolean("enabled") || !state.has("since")) state.put("since", System.currentTimeMillis())
+        state.put("enabled", true)
         save(c, state)
-        diagnostic(c).edit().clear().putBoolean("enabled", true).commit()
+        check(diagnostic(c).edit().putBoolean("enabled", true).commit())
     }
     @Synchronized fun pause(c: Context, owner: String) {
         val s = read(c)
@@ -57,6 +58,8 @@ internal object BankQueue {
         s.put("enabled", false)
         save(c, s)
         check(diagnostic(c).edit().putBoolean("enabled", false).commit())
+        BankRecovery.cancel(c)
+        PipoNotifications.cancelAll(c)
     }
     @Synchronized fun clearPending(c: Context, owner: String) {
         val s = read(c)
@@ -68,6 +71,7 @@ internal object BankQueue {
     @Synchronized fun clear(c: Context) {
         check(prefs(c).edit().clear().commit())
         diagnostic(c).edit().clear().commit()
+        BankRecovery.cancel(c)
         PipoNotifications.configure(c, false)
     }
     @Synchronized fun reconcile(c: Context, owner: String?) {
@@ -84,14 +88,14 @@ internal object BankQueue {
     }
     @Synchronized fun capture(c: Context, id: String, event: BankEvent?, posted: Long) {
         val s = read(c)
-        if (!s.optBoolean("enabled") || posted < s.optLong("since")) return
+        if (!s.optBoolean("enabled") || posted < s.optLong("since")) { android.util.Log.i("MFDetector", "Capture skipped: outside authorized interval"); return }
         val events = s.optJSONArray("events") ?: JSONArray()
         val seen = s.optJSONArray("seen") ?: JSONArray()
-        if ((0 until seen.length()).any { seen.optString(it) == id } || (0 until events.length()).any { events.optJSONObject(it)?.optString("id") == id }) return
+        if ((0 until seen.length()).any { seen.optString(it) == id } || (0 until events.length()).any { events.optJSONObject(it)?.optString("id") == id }) { android.util.Log.i("MFDetector", "Capture skipped: duplicate notification"); return }
         var result = "Notificación de Yape recibida; formato no reconocido"
         if (event != null) {
             val amount = event.amount
-            if (events.length() >= 200) result = "Cola llena; revisa y sincroniza los ingresos"
+            if (events.length() >= 200) { result = "Cola llena; revisa y sincroniza los ingresos"; android.util.Log.w("MFDetector", "Capture skipped: queue full") }
             else {
                 val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("America/Lima") }.format(Date(posted))
                 events.put(JSONObject().put("id", id).put("amount", amount).put("date", date).put("source", event.source).put("type", event.type).put("currency", event.currency).put("posted", posted))
@@ -100,9 +104,11 @@ internal object BankQueue {
                 s.put("events", events).put("seen", seen)
                 save(c, s)
                 result = "Reconocida: ingreso · S/ $amount"
+                android.util.Log.i("MFDetector", "Capture saved; queued=${events.length()}")
                 try { PipoNotifications.post(c, s.optString("owner"), id, event) } catch (_: Exception) { android.util.Log.w("MFDetector", "PIPO notice failed") }
             }
         }
+        if (event == null) android.util.Log.i("MFDetector", "Capture skipped: unsupported format")
         diagnostic(c).edit().putString("result", result).putLong("lastAt", System.currentTimeMillis()).apply()
     }
     @Synchronized fun list(c: Context, owner: String): JSONArray {

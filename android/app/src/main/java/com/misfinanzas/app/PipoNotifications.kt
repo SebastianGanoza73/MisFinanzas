@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -25,9 +26,36 @@ internal object PipoNotifications {
         val manager = c.getSystemService(NotificationManager::class.java)
         return NotificationManagerCompat.from(c).areNotificationsEnabled() && (Build.VERSION.SDK_INT < 26 || manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
     }
-    fun configure(c: Context, on: Boolean) {
+    private fun ensureChannel(c: Context) {
         if (Build.VERSION.SDK_INT >= 26) c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, "Movimientos detectados por PIPO", NotificationManager.IMPORTANCE_DEFAULT))
-        prefs(c).edit().putBoolean("enabled", on).apply()
+    }
+    fun reason(c: Context): String {
+        if (!enabled(c)) return "disabled"
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return "permission"
+        if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return "app_blocked"
+        if (Build.VERSION.SDK_INT >= 26 && c.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return "channel_blocked"
+        return "allowed"
+    }
+    private fun ready(c: Context): Boolean {
+        if (enabled(c)) ensureChannel(c)
+        val reason = reason(c)
+        if (reason != "allowed") Log.i("MFDetector", "PIPO notice skipped: $reason")
+        return reason == "allowed"
+    }
+    fun testNotice(c: Context): String {
+        if (!ready(c)) return reason(c)
+        return try {
+            val notice = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("PIPO · Prueba de avisos").setContentText("¡Tus notificaciones están funcionando!")
+                .setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
+            NotificationManagerCompat.from(c).notify("pipo-diagnostic-test", 1, notice)
+            Log.i("MFDetector", "PIPO test notice submitted")
+            "submitted"
+        } catch (e: Exception) { Log.w("MFDetector", "PIPO test notice failed: ${e.javaClass.simpleName}"); "failed" }
+    }
+    fun configure(c: Context, on: Boolean) {
+        if (on) ensureChannel(c)
+        check(prefs(c).edit().putBoolean("enabled", on).commit())
         if (!on) cancelAll(c)
     }
     // A private per-install secret authenticates intents before quick approval.
@@ -52,7 +80,7 @@ internal object PipoNotifications {
         val incoming = event.type == "ingreso"
         val heading = if (incoming) "PIPO · Ingreso detectado" else "PIPO · Gasto detectado"
         val message = if (incoming) "Recibiste S/ ${event.amount} por ${event.source}. Toca para gestionar." else "Detecté un gasto de S/ ${event.amount} por ${event.source}. Toca para gestionar."
-        if (!enabled(c) || !allowed(c)) return
+        if (!ready(c)) return
         UUID.fromString(owner); UUID.fromString(id)
         val publicVersion = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("MisFinanzas · PIPO").setContentText("Tienes un aviso financiero").build()
         val builder = NotificationCompat.Builder(c, CHANNEL)
@@ -66,7 +94,7 @@ internal object PipoNotifications {
         for ((label, choice) in listOf("Aceptar" to "accept", "Revisar" to "review", "Rechazar" to "reject")) {
             builder.addAction(NotificationCompat.Action.Builder(0, label, intent(c, owner, id, choice)).setAuthenticationRequired(true).build())
         }
-        try { NotificationManagerCompat.from(c).notify(PREFIX + id, 1, builder.build()) } catch (_: SecurityException) { }
+        try { NotificationManagerCompat.from(c).notify(PREFIX + id, 1, builder.build()); Log.i("MFDetector", "PIPO notice submitted") } catch (e: Exception) { Log.w("MFDetector", "PIPO notice failed: ${e.javaClass.simpleName}") }
     }
     fun cancel(c: Context, id: String) { NotificationManagerCompat.from(c).cancel(PREFIX + id, 1) }
     fun cancelAll(c: Context) {

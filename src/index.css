@@ -203,8 +203,7 @@ body {
 }
 
 /* Arctic tokens also apply to portalled dialogs outside the main layout. */
-html.dark{color-scheme:dark;--color-gray-950:#080c12;--color-gray-900:#101822;--color-gray-800:#172432;--color-gray-700:#25394a;--color-gray-600:#536a7e;--color-gray-500:#a2b5c7;--color-gray-400:#b6c7d7;--color-gray-300:#d2e0ec;--color-gray-100:#f1f7fc}
-html.dark :focus-visible{outline-color:#67d9ff}
+
 .mf-movement-modal{width:min(100%,480px);max-height:calc(var(--mf-modal-height,100dvh) - 32px);overflow:auto;overscroll-behavior:contain;border:1px solid #e2e8e5;border-radius:24px;background:white;padding:24px;box-shadow:0 20px 65px #0003;color:#14212c}
 .mf-movement-modal form{gap:14px}.mf-movement-modal label{font-size:13px;font-weight:600;gap:7px}.mf-movement-modal label>span:first-child:not(.relative):not(.glacio-select){font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;color:inherit}
 .mf-movement-modal input:not([type=hidden]),.mf-movement-modal select:not([aria-hidden=true]){width:100%;min-height:44px;padding:10px 13px;font-size:14px;border:1px solid #dce5e2;border-radius:12px;background:#f6f8f7;color:inherit;outline:none;box-shadow:none}

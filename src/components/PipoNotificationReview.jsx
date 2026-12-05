@@ -1,5 +1,8 @@
+import GlacioSelect,{accountOption} from './GlacioSelect'
+import CategorySelect from './CategorySelect'
 import {useSessionAccess} from './SessionGate'
 import { useEffect, useRef, useState } from 'react'
+import { X,CheckCircle2 } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -8,6 +11,12 @@ import { avisosActualizados } from '../hooks/useAvisos'
 import './pipo-notification-review.css'
 import {readPipoRules,validPipoRule} from '../lib/pipoRules'
 
+function formatReviewDate(value){
+  const day=String(value||'').slice(0,10)
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return value||''
+  const date=new Date(day+'T12:00:00Z')
+  return Number.isNaN(date.getTime())?day:date.toLocaleDateString('es-PE',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
+}
 export default function PipoNotificationReview() {
   const { user, loading, necesitaPassword } = useAuth()
   const {locked,canAccess}=useSessionAccess()
@@ -35,6 +44,7 @@ export default function PipoNotificationReview() {
   useEffect(() => {
     if (!action || action.owner !== owner || locked) return
     let alive = true, timer
+    const started=Date.now()
     setMessage('Buscando el movimiento en Avisos…'); setError(''); setReady(false)
     async function load() {
       try {
@@ -42,10 +52,10 @@ export default function PipoNotificationReview() {
         const {data, error} = await supabase.from('movimientos_pendientes').select('id,origen,tipo,monto,comercio,estado,fecha').eq('user_id', owner).eq('clave_origen', 'yape:v2:' + action.id).maybeSingle()
         if (!alive || !canAccess()) return
         if (error) throw error
-        if (!data) { setMessage('Esperando sincronización. Comprueba tu conexión.'); timer = setTimeout(load, 2500); return }
+        if (!data) { if(Date.now()-started>=20000){setMessage('');setError('El movimiento aún no está disponible. Puedes reintentar o abrir Avisos cuando termine la sincronización.');return} setMessage('Sincronizando tu movimiento…'); timer = setTimeout(load, 2500); return }
         setRow(data); setAmount(String(data.monto)); setMerchant(data.comercio); setMessage('')
         if (data.estado !== 'pendiente') return
-        const [a,b] = await Promise.all([supabase.from('categorias').select('id,nombre,tipo,activa,parent_id').eq('user_id',owner),supabase.from('cuentas').select('id,nombre,activa,moneda').eq('user_id',owner)])
+        const [a,b] = await Promise.all([supabase.from('categorias').select('id,nombre,tipo,activa,parent_id,icono,icono_ui,color').eq('user_id',owner),supabase.from('cuentas').select('id,nombre,activa,moneda,clase_tarjeta,tipo,color').eq('user_id',owner)])
         if (!alive || !canAccess()) return
         if (a.error || b.error) throw a.error || b.error
         setCats(a.data||[]); setAccounts(b.data||[]); setReady(true)
@@ -90,16 +100,16 @@ export default function PipoNotificationReview() {
   const catName=cats.find(c=>c.id===rule.category)?.nombre, accountName=accounts.find(c=>c.id===rule.account)?.nombre
   const options=cats.filter(c=>c.activa&&c.tipo===row?.tipo&&(!c.parent_id||cats.some(p=>p.id===c.parent_id&&p.activa)))
   return <dialog ref={dialog} className="mf-pipo-review" onCancel={e=>{e.preventDefault();if(!busy)setAction(null)}}>
-    <div className="mf-pipo-review-inner"><header><div><small>PIPO{row?.origen ? ` · ${row.origen}` : ""}</small><h2>{reject?`Rechazar ${movementLabel}`:quick?(row?.tipo==='ingreso'?'¡Recibiste dinero!':row?.tipo==='egreso'?'Gasto detectado':'Movimiento detectado'):`Revisar ${movementLabel}`}</h2></div><button type="button" aria-label="Cerrar" disabled={busy} onClick={()=>setAction(null)}>×</button></header>
-    {row&&<div className={`mf-pipo-review-amount ${row.tipo==='egreso'?'mf-pipo-expense':''}`}>{row.tipo==='egreso'?'−':'+'} S/ {Number(row.monto).toFixed(2)}<small>{row.fecha} · {row.estado==='pendiente'?'Por aprobar':row.estado}</small></div>}
-    {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error} <button type="button" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Reintentar consulta</button></p>}
-    {pending&&ready&&(reject?<><p>¿Descartar este {movementLabel}? No modificará tu saldo.</p><button className="mf-pipo-reject" disabled={busy} onClick={()=>resolve(false)}>Confirmar rechazo</button><button disabled={busy} onClick={()=>setView('quick')}>Regresar a opciones</button></>:quick?<><div className="mf-pipo-quick-details"><div><span>Cuenta</span><strong>{canQuick?accountName:'Por seleccionar'}</strong></div><div><span>Categoría</span><strong>{canQuick?catName:'Por seleccionar'}</strong></div></div><button className="mf-pipo-accept" disabled={busy} onClick={()=>canQuick?resolve(true,{row,cat:rule.category,account:rule.account,amount:String(row.monto),merchant:row.comercio}):setView('edit')}>{busy?'Procesando…':`Aceptar ${movementLabel}`}</button><button disabled={busy} onClick={()=>setView('edit')}>Revisar movimiento</button><button className="mf-pipo-quick-reject" disabled={busy} onClick={()=>setView('reject')}>Rechazar {movementLabel}</button><small className="mf-pipo-quick-note">Tú tienes el control de tus movimientos.</small></>:<>
+    <div className="mf-pipo-review-inner"><header><div><small>PIPO{row?.origen ? ` · ${row.origen}` : ""}</small><h2>{reject?`Rechazar ${movementLabel}`:quick?(row?.tipo==='ingreso'?'¡Recibiste dinero!':row?.tipo==='egreso'?'Gasto detectado':'Movimiento detectado'):`Revisar ${movementLabel}`}</h2></div><button type="button" className="mf-pipo-review-close" aria-label="Cerrar" disabled={busy} onClick={()=>setAction(null)}><X size={19}/></button></header>
+    {row&&<div className={`mf-pipo-review-amount ${row.tipo==='egreso'?'mf-pipo-expense':''}`}>{row.tipo==='egreso'?'−':'+'} S/ {Number(row.monto).toFixed(2)}<small>{formatReviewDate(row.fecha)} · {row.estado==='pendiente'?'Por aprobar':row.estado==='aceptada'?'Aceptado':row.estado==='rechazada'?'Rechazado':row.estado}</small></div>}
+    {!row&&!error&&<div className="mf-pipo-review-loading" role="status"><picture><source media="(prefers-reduced-motion: reduce)" srcSet="/glacio/pipo/animations/pipo-thinking-poster.webp"/><img src="/glacio/pipo/animations/pipo-thinking.webp" alt=""/></picture><span>{message||'Buscando tu movimiento…'}</span></div>}{row&&message&&<p role="status" className="mf-pipo-review-result">{row.estado==='aceptada'&&<CheckCircle2 size={21}/>} {message}</p>}{error&&<p role="alert">{error} <button type="button" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Reintentar consulta</button></p>}
+    {pending&&ready&&(reject?<><p>¿Descartar este {movementLabel}? No modificará tu saldo.</p><button className="mf-pipo-reject" disabled={busy} onClick={()=>resolve(false)}>Confirmar rechazo</button><button disabled={busy} onClick={()=>setView('quick')}>Regresar a opciones</button></>:quick?<><div className="mf-pipo-quick-details"><div><span>Cuenta</span><strong>{canQuick?accountName:'Por seleccionar'}</strong></div><div><span>Categoría</span><strong>{canQuick?catName:'Por seleccionar'}</strong></div></div><button className="mf-pipo-accept" disabled={busy} onClick={()=>canQuick?resolve(true,{row,cat:rule.category,account:rule.account,amount:String(row.monto),merchant:row.comercio}):setView('edit')}>{busy?'Procesando…':`Aceptar ${movementLabel}`}</button><div className="mf-pipo-review-options"><button disabled={busy} onClick={()=>setView('edit')}>Revisar movimiento</button><button className="mf-pipo-quick-reject" disabled={busy} onClick={()=>setView('reject')}>Rechazar</button></div></>:<>
       {action.choice==='accept'&&<p>Comprueba la categoría y cuenta antes de aceptar. Puedes configurar la aprobación rápida en Automatización.</p>}
       <label>Comercio<input value={merchant} maxLength={120} onChange={e=>setMerchant(e.target.value)}/></label><label>Importe (S/)<input type="number" min="0.01" step="0.01" max="999999999999.99" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
-      <label>Categoría<select value={cat} onChange={e=>setCat(e.target.value)}><option value="">Seleccionar</option>{options.map(c=><option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
-      <label>Cuenta (opcional)<select value={account} onChange={e=>setAccount(e.target.value)}><option value="">Sin cuenta</option>{accounts.filter(c=>c.activa&&c.moneda==='PEN').map(c=><option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
+      <label>Categoría<CategorySelect categories={options} value={cat} onChange={setCat}/></label>
+      <label>Cuenta (opcional)<GlacioSelect value={account} onChange={setAccount} label="Cuenta" options={[{value:'',label:'Sin cuenta'},...accounts.filter(c=>c.activa&&c.moneda==='PEN').map(accountOption)]}/></label>
       <button type="button" disabled={busy} onClick={()=>setView('quick')}>Regresar a opciones</button><button className="mf-pipo-accept" disabled={busy||!cat} onClick={()=>resolve(true)}>{busy?'Procesando…':`Aceptar ${movementLabel}`}</button>
     </>)}
-    <button disabled={busy} onClick={()=>setAction(null)}>{row&&!pending?'Cerrar':'Volver sin cambios'}</button></div>
+    {row&&!pending&&<button disabled={busy} onClick={()=>setAction(null)}>Cerrar</button>}</div>
   </dialog>
 }

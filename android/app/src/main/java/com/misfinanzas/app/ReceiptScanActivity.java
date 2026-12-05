@@ -34,7 +34,7 @@ public class ReceiptScanActivity extends Activity {
   StringBuilder hash=new StringBuilder();for(byte x:MessageDigest.getInstance("SHA-256").digest(bytes))hash.append(String.format(Locale.ROOT,"%02x",x&255));
   bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes)),(decoder,info,source)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();double scale=Math.min(1.0,2400.0/Math.max(w,h));decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);});
   Map<String,String> fields;com.google.mlkit.vision.text.TextRecognizer recognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);try{fields=ReceiptParser.parse(Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap,0))).getText());}finally{recognizer.close();}
-  Draft d=new Draft(fields,hash.toString(),owner);runOnUiThread(()->{if(closed||isFinishing())return;publish(d);Intent main=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(main);finish();});
+  Draft d=new Draft(fields,hash.toString(),owner);runOnUiThread(()->{if(closed||isFinishing())return;publish(d);if(owner==null){Intent main=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(main);}finish();});
  }catch(Exception e){runOnUiThread(this::fail);}finally{if(bitmap!=null)bitmap.recycle();}});}
  @Override protected void onDestroy(){closed=true;worker.shutdownNow();super.onDestroy();}
 }

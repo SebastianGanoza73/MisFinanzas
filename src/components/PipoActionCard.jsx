@@ -1,3 +1,6 @@
+import {financialChanged} from '../lib/financeRefresh.mjs'
+import PipoAdvancedCard from './PipoAdvancedCard'
+import {advancedKinds} from '../lib/pipoAdvanced.mjs'
 import {memorySuggestion} from '../lib/pipoMemory.mjs'
 import {readMemory} from '../lib/pipoMemoryStore'
 import {useEffect,useRef,useState} from 'react'
@@ -7,7 +10,8 @@ import CategorySelect from './CategorySelect'
 import GlacioSelect from './GlacioSelect'
 import {tipos} from '../lib/tarjetas'
 import {ShieldCheck} from 'lucide-react'
-export default function PipoActionCard({action,owner,onSaved,onCancel,rapidEnabled=false}){
+export default function PipoActionCard(props){return advancedKinds.includes(props.action.kind)?<PipoAdvancedCard {...props}/>:<BasicActionCard {...props}/>}
+function BasicActionCard({action,owner,onSaved,onCancel,rapidEnabled=false}){
  const [f,setF]=useState({...action,fecha:action.date||limaToday(),categoria_id:'',cuenta_id:'',moneda:'PEN'})
  const [categories,setCategories]=useState([]),[accounts,setAccounts]=useState([]),[loading,setLoading]=useState(action.kind==='movement'),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[attempted,setAttempted]=useState(false)
  const [review,setReview]=useState(null),[target,setTarget]=useState(''),[archiveRows,setArchiveRows]=useState([])
@@ -22,14 +26,14 @@ export default function PipoActionCard({action,owner,onSaved,onCancel,rapidEnabl
   if(action.kind==='archive'){
    const chosen=archiveRows.find(r=>r.id===target);if(!chosen)throw Error('Selecciona la cuenta exacta que deseas cerrar.')
    if(!mounted.current)throw Error('La conversación se cerró.')
-   const r=await supabase.from('cuentas').update({activa:false}).eq('user_id',owner).eq('id',chosen.id).eq('activa',true).eq('nombre',chosen.nombre).select('id,nombre').single();if(r.error||!r.data)throw Error('No se confirmó el cierre. Comprueba Cuentas antes de reintentar.');if(mounted.current)await onSaved(r.data);return
+   const r=await supabase.from('cuentas').update({activa:false}).eq('user_id',owner).eq('id',chosen.id).eq('activa',true).eq('nombre',chosen.nombre).select('id,nombre').single();if(r.error||!r.data)throw Error('No se confirmó el cierre. Comprueba Cuentas antes de reintentar.');financialChanged(owner);if(mounted.current)await onSaved(r.data);return
   }
   let cats=categories,acc=accounts
   if(action.kind==='movement'){const [c,a]=await Promise.all([supabase.from('categorias').select('id,nombre,tipo,activa,parent_id,icono,icono_ui,color').eq('user_id',owner),supabase.from('cuentas').select('id,nombre,activa,moneda').eq('user_id',owner)]);if(c.error||a.error)throw Error('No pude verificar tus cuentas o categorías.');cats=c.data||[];acc=a.data||[]}
   if(automatic){const fresh=await readMemory(owner);if(fresh.enabled&&memorySuggestion(action,fresh.rules,cats).matched){memoryMatched.current=true;return}}
   const payload=frozen.current||actionPayload(action,f,{categories:cats,accounts:acc});if(automatic&&(memoryMatched.current||!action.rapid||!rapidEnabled||!payload.data.cuenta_id||suggestedCategory(action,cats)!==f.categoria_id||acc.filter(c=>c.activa&&c.moneda==='PEN'&&c.nombre.toLowerCase()===action.account.toLowerCase()).length!==1||!acc.some(c=>String(c.id)===f.cuenta_id&&c.nombre.toLowerCase()===action.account.toLowerCase())||f.monto!==action.monto||f.descripcion!==action.descripcion||f.fecha!==action.date))return
   if(action.kind==='budget'){
-   const [cfg,existing]=await Promise.all([supabase.from('presupuestos_config').select('dinamico,renovar').eq('user_id',owner).eq('periodo',payload.data.periodo).maybeSingle(),supabase.from('presupuestos_mensuales').select('monto').eq('user_id',owner).eq('periodo',payload.data.periodo).maybeSingle()]);if(cfg.error||existing.error)throw Error('No pude verificar el presupuesto.');if(cfg.data?.dinamico||cfg.data?.renovar)throw Error('El presupuesto es dinámico o tiene renovación automática. Revísalo desde Presupuestos para no alterar esa configuración.');if(existing.data){const previous=Number(existing.data.monto);if(review?.type!=='budget'||review.previous!==previous||review.next!==payload.data.monto){setReview({type:'budget',previous,next:payload.data.monto});return}if(!mounted.current)throw Error('La conversación se cerró.');const updated=await supabase.from(payload.table).update({monto:payload.data.monto}).eq('user_id',owner).eq('periodo',payload.data.periodo).eq('monto',previous).select('monto').single();if(updated.error||!updated.data)throw Error('El presupuesto cambió o no se confirmó. Revisa Presupuestos.');if(mounted.current)await onSaved({...payload.data,updated:true});return}
+   const [cfg,existing]=await Promise.all([supabase.from('presupuestos_config').select('dinamico,renovar').eq('user_id',owner).eq('periodo',payload.data.periodo).maybeSingle(),supabase.from('presupuestos_mensuales').select('monto').eq('user_id',owner).eq('periodo',payload.data.periodo).maybeSingle()]);if(cfg.error||existing.error)throw Error('No pude verificar el presupuesto.');if(cfg.data?.dinamico||cfg.data?.renovar)throw Error('El presupuesto es dinámico o tiene renovación automática. Revísalo desde Presupuestos para no alterar esa configuración.');if(existing.data){const previous=Number(existing.data.monto);if(review?.type!=='budget'||review.previous!==previous||review.next!==payload.data.monto){setReview({type:'budget',previous,next:payload.data.monto});return}if(!mounted.current)throw Error('La conversación se cerró.');const updated=await supabase.from(payload.table).update({monto:payload.data.monto}).eq('user_id',owner).eq('periodo',payload.data.periodo).eq('monto',previous).select('monto').single();if(updated.error||!updated.data)throw Error('El presupuesto cambió o no se confirmó. Revisa Presupuestos.');financialChanged(owner);if(mounted.current)await onSaved({...payload.data,updated:true});return}
   }
   if(['account','goal','movement'].includes(action.kind)&&!frozen.current){
    let q=supabase.from(payload.table).select(action.kind==='account'?'id,nombre,entidad,clase_tarjeta,moneda,activa':action.kind==='goal'?'id,nombre,monto_objetivo':'id,tipo,fecha,monto,cuenta_id,descripcion').eq('user_id',owner)
@@ -48,7 +52,7 @@ export default function PipoActionCard({action,owner,onSaved,onCancel,rapidEnabl
    const matches=!check.error&&check.data&&Object.entries(row).every(([k,v])=>v===null?check.data[k]==null:typeof v==='number'?Number(check.data[k])===v:String(check.data[k])===String(v))
    if(!matches)throw Error('No se confirmó el guardado. Puedes reintentar esta misma operación sin cambiar los datos o revisar el registro en Glacio.')
   }
-  if(mounted.current)await onSaved(action.kind==='movement'?{...payload.data,categoryName:cats.find(c=>String(c.id)===String(payload.data.categoria_id))?.nombre,accountName:acc.find(c=>String(c.id)===String(payload.data.cuenta_id))?.nombre}:payload.data)
+  financialChanged(owner);if(mounted.current)await onSaved(action.kind==='movement'?{...payload.data,categoryName:cats.find(c=>String(c.id)===String(payload.data.categoria_id))?.nombre,accountName:acc.find(c=>String(c.id)===String(payload.data.cuenta_id))?.nombre}:payload.data)
  }catch(e){if(mounted.current)setErr(e.message||'No se confirmó el guardado.')}finally{lock.current=false;if(mounted.current)setBusy(false)}}
  useEffect(()=>{if(memoryMatched.current||!rapidEnabled||!action.rapid||loading||busy||err||autoTried.current||!f.categoria_id||!f.cuenta_id)return;autoTried.current=true;void save(null,true)},[rapidEnabled,action,loading,busy,err,f.categoria_id,f.cuenta_id])
  // Warn before submission, without treating a warning as permission to auto-save.

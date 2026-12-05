@@ -1,3 +1,5 @@
+import {GlacioField} from '../components/GlacioSelect'
+import {alertGlacio} from '../lib/glacioDialog'
 import { useState, useMemo } from 'react'
 import ExcelJS from 'exceljs'
 import { useMovimientos } from '../hooks/useMovimientos'
@@ -57,7 +59,7 @@ export default function ExportarExcel() {
 
   const handleExportar = async () => {
     if (filtrados.length === 0) {
-      alert('No hay movimientos en el rango seleccionado.')
+      await alertGlacio('No hay movimientos en el rango seleccionado.',{title:'Sin movimientos para exportar'})
       return
     }
 
@@ -187,7 +189,7 @@ export default function ExportarExcel() {
 
         <div>
           <label className="text-sm text-gray-700 dark:text-gray-300">Rango de exportación</label>
-          <select
+          <GlacioField
             value={rango}
             onChange={(e) => setRango(e.target.value)}
             className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
@@ -196,7 +198,7 @@ export default function ExportarExcel() {
             <option value="mes">Último mes</option>
             <option value="todo">Todo</option>
             <option value="personalizado">Personalizado</option>
-          </select>
+          </GlacioField>
         </div>
 
         {rango === 'personalizado' && (
@@ -224,7 +226,7 @@ export default function ExportarExcel() {
 
         <div>
           <label className="text-sm text-gray-700 dark:text-gray-300">Tipo de transacción</label>
-          <select
+          <GlacioField
             value={tipo}
             onChange={(e) => setTipo(e.target.value)}
             className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
@@ -232,7 +234,7 @@ export default function ExportarExcel() {
             <option value="ambos">Ambos</option>
             <option value="ingreso">Ingreso</option>
             <option value="egreso">Egreso</option>
-          </select>
+          </GlacioField>
         </div>
 
         <p className="text-xs text-gray-400 dark:text-gray-500">

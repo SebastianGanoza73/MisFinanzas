@@ -6,7 +6,7 @@ import MetaCard from './MetaCard'
 // página de Metas de ahorro no se alarga — solo se desliza dentro del modal.
 export default function MetasListModal({ metas, onClose, onEditar, onEliminar }) {
   return (
-    <ModalOverlayPortal><div
+    <ModalOverlayPortal onBack={onClose}><div
       className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >

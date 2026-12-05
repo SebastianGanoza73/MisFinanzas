@@ -17,6 +17,13 @@ export function useMetas({ incluirArchivadas = false } = {}) {
  const addMeta=meta=>mutate(supabase.from('metas_ahorro').insert({...meta,user_id:uid}))
  const updateMeta=(id,cambios)=>mutate(supabase.from('metas_ahorro').update(cambios).eq('id',id).eq('user_id',uid).select('id').single())
  const deleteMeta=id=>updateMeta(id,{archivada:true})
+ async function eliminarMetaVacia(id){
+  if(!uid)return {error:new Error('Inicia sesión.')};
+  const meta=metas.find(m=>m.id===id);if(!meta||Number(meta.monto_actual)!==0)return {error:new Error('Retira el ahorro o archiva la meta para conservar su historial.')};
+  const h=await supabase.from('aportes_metas').select('id').eq('user_id',uid).eq('meta_id',id).limit(1);
+  if(h.error)return h;if(h.data.length)return {error:new Error('Esta meta tiene historial de aportes. Archívala para conservarlo.')};
+  return mutate(supabase.from('metas_ahorro').delete().eq('id',id).eq('user_id',uid).select('id').single());
+ }
  const registrarAporte=(id,monto,nota,fecha,operacion)=>mutate(supabase.rpc('registrar_aporte_meta',{p_meta:id,p_monto:monto,p_nota:nota,p_fecha:fecha,p_id:operacion}))
- return {metas,loading,error,addMeta,updateMeta,deleteMeta,registrarAporte,refetch}
+ return {metas,loading,error,addMeta,updateMeta,deleteMeta,eliminarMetaVacia,registrarAporte,refetch}
 }
