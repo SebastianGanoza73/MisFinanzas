@@ -59,7 +59,7 @@ export const actionReceipt=(a,data)=>{if(advancedKinds.includes(a.kind))return a
 
 export function movementDescription(raw,tipo,account){
  let s=String(raw).trim().replace(/[,;.]?\s*(?:reg[ií]stralo|an[oó]talo|gu[aá]rdalo)[.!?]*$/i,'').replace(/[,;]?\s*(?:utilic[eé]|us[eé])\s+(?:Yape|Plin|BCP|BBVA|Interbank|Scotiabank|Falabella|efectivo)\s*$/i,'').replace(/^pipo[, ]+/i,'').replace(/^(?:hoy\s+)?(?:gasté|gaste|pagué|pague|compré|compre|recibí|recibi|me pagaron|me depositaron|(?:registra|anota|agrega|crea|quiero registrar) (?:un |una )?(?:gasto|egreso|ingreso))\s*/i,'')
- if(account)s=s.replace(new RegExp('\\s+(?:con|por|en)\\s+'+account+'\\b','i'),'')
+ if(account)s=s.replace(new RegExp('(?:\\s*(?:,|y)\\s*pag[uú][eé]\\s+con|\\s+(?:con|por|en))\\s+'+account+'\\b','i'),'')
  s=s.replace(/(?:por\s+|de\s+)?(?:S\/\s*)?\d+(?:[.,]\d{1,2})?\s*(?:soles)?/i,'').replace(/^\s*(?:en|por|de)\s+/i,'').replace(/[.!?,]+$/,'').trim()
  if(!s)return tipo==='ingreso'?'Ingreso recibido':'Gasto registrado'
  s=s.replace(/\bperifiericos\b/gi,'periféricos').replace(/\bcomputrador(a?)\b/gi,(_,a)=>'computador'+a)
@@ -77,10 +77,11 @@ export function parseRapidMovement(text){
  return {description:m[2],account:m[3]}
 }
 export function suggestedCategory(action,categories){
- const q=norm(action.descripcion||'');const names= /\b(perif[e]?r[i]?icos|perifiericos|computador[a]?|laptop|teclado|mouse|monitor|tecnologia)\b/.test(q)?['tecnologia']:/\b(hamburguesas?|pizza|pollo a la brasa|comida)\b/.test(q)?['comida','alimentacion']:[]
- if(action.tipo!=='egreso'||!names.length)return ''
- const matches=categories.filter(c=>c.tipo===action.tipo&&c.activa!==false&&(!c.parent_id||categories.some(p=>p.id===c.parent_id&&p.activa!==false))&&names.includes(norm(c.nombre)))
- return matches.length===1?String(matches[0].id):''
+ const q=norm(action.descripcion||'');if(action.tipo!=='egreso')return ''
+ const groups=/\b(perif[e]?r[i]?icos|perifiericos|computador[a]?|laptop|teclado|mouse|monitor|tecnologia)\b/.test(q)?[['tecnologia']]:/\b(hamburguesas?|pizza|pollo a la brasa|restaurantes?)\b/.test(q)?[['restaurantes','restaurante'],['comida','alimentacion']]:/\b(comida|alimentacion)\b/.test(q)?[['comida','alimentacion']]:[]
+ const eligible=categories.filter(c=>c.tipo===action.tipo&&c.activa!==false&&(!c.parent_id||categories.some(p=>p.id===c.parent_id&&p.activa!==false)))
+ for(const names of groups){const matches=eligible.filter(c=>names.includes(norm(c.nombre)));if(matches.length)return matches.length===1?String(matches[0].id):''}
+ return ''
 }
 
 // An explicit follow-up can reuse only the immediately preceding budget request,
