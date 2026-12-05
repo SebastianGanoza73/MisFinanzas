@@ -1,0 +1,14 @@
+.mf-beam{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:20px}.mf-beam svg{display:block}.mf-beam-trail,.mf-beam-core{animation:mf-travel 3.8s infinite;stroke-linecap:round}.mf-beam-trail{stroke-dasharray:115 885;opacity:.48;filter:blur(1.2px)}.mf-beam-core{stroke-dasharray:55 945;opacity:.95;animation-delay:-.10s}@keyframes mf-travel{0%{stroke-dashoffset:0;animation-timing-function:cubic-bezier(.55,.05,.35,1)}25%{stroke-dashoffset:-250;animation-timing-function:cubic-bezier(.55,.05,.35,1)}50%{stroke-dashoffset:-500;animation-timing-function:cubic-bezier(.55,.05,.35,1)}75%{stroke-dashoffset:-750;animation-timing-function:cubic-bezier(.55,.05,.35,1)}100%{stroke-dashoffset:-1000}}.mf-ring{animation:mf-ring-in .75s cubic-bezier(.2,.75,.2,1) both;transition:stroke-dasharray .35s}.mf-chart{animation:mf-appear .45s ease-out}.mf-podium{transform-origin:bottom;animation:mf-rise .5s cubic-bezier(.2,.8,.3,1) both}@keyframes mf-ring-in{from{stroke-dasharray:0 1000}}@keyframes mf-appear{from{opacity:0}to{opacity:1}}@keyframes mf-rise{from{transform:scaleY(.15);opacity:.3}to{transform:scaleY(1);opacity:1}}@media(prefers-reduced-motion:reduce){.mf-beam-trail,.mf-beam-core,.mf-ring,.mf-chart,.mf-podium{animation:none!important;transition:none!important}.mf-beam{display:none}}
+
+.mf-budget > div:first-child > section{border:0;box-shadow:none;background:transparent}.mf-beam-core{filter:drop-shadow(0 0 2px #d4ffea)}
+
+/* Compact hero — scoped to Mi dinero */
+.mf-money-hero{padding:22px 26px;background:linear-gradient(125deg,#12634d,#105b46);border:1px solid #ffffff12;}
+.dark .mf-money-hero{background:linear-gradient(125deg,#153e35,#12372f)}
+.mf-hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:17px;align-items:stretch;}
+.mf-hero-card{min-width:0;min-height:198px;padding:15px 17px;border-radius:20px;border:1px solid #ffffff38;background:linear-gradient(145deg,#ffffff17,#ffffff0b);box-shadow:0 5px 12px #002e241c,inset 0 1px 0 #ffffff12;transition:background .2s,border-color .2s;}
+.mf-hero-card[data-selected=true]{border-color:#b6e6d5a0;background:linear-gradient(145deg,#ffffff1c,#ffffff10)}
+.mf-hero-card h2{font-size:15px;line-height:1.4;}
+.mf-hero-card button[aria-pressed]{cursor:pointer;}
+.mf-spark{display:block;width:100%;height:42px;overflow:visible;}
+@media(max-width:767px){.mf-money-hero{padding:16px}.mf-hero-grid{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:14px}.mf-hero-card{min-height:0;padding:14px}.mf-spark{height:40px}}

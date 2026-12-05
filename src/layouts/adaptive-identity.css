@@ -1,0 +1,158 @@
+/* Glacio V4.8.1 - unified identity, light/dark only. */
+:root {
+  --gl-bg:#F4F9F8; --gl-card:#FFFFFF; --gl-raised:#FFFFFF; --gl-header:#E3F1EC;
+  --gl-ink:#0F2A2B; --gl-muted:#4A6566; --gl-line:#D6E4E2;
+  --gl-accent:#0B8460; --gl-on-accent:#FFFFFF; --gl-button:#0B8460; --gl-tint:#E3F3EC;
+  --gl-positive:#15803D; --gl-negative:#BE123C; --gl-warning:#9A5B00; --gl-budget-warning:#7551B7; --gl-warm:#F5A524;
+  --gl-input:#738F90; --gl-analysis:#6946C6; --gl-hero:linear-gradient(125deg,#0B3B3C,#0F6B5A);
+}
+:root.dark {
+  color-scheme:dark;
+  --gl-bg:#0B0F14; --gl-card:#131A22; --gl-raised:#1D2732; --gl-header:#192B3A;
+  --gl-ink:#F0F6FC; --gl-muted:#A9BBCB; --gl-line:#2B3C4B;
+  --gl-accent:#78D9F5; --gl-on-accent:#092330; --gl-button:#78D9F5; --gl-tint:#193342;
+  --gl-positive:#4ADE80; --gl-negative:#FB7185; --gl-warning:#F5B83D; --gl-budget-warning:#C4B0FF; --gl-warm:#F5B83D;
+  --gl-input:#607C90; --gl-analysis:#C1ACFF; --gl-hero:linear-gradient(125deg,#102B40,#17506B);
+}
+/* Map legacy Tailwind and layout aliases once, including portals. */
+html,html :is(.mf-standard,.mf-pipo-dialog,.av212,.mf-bank-page) {
+  --mf-bg:var(--gl-bg)!important; --mf-card:var(--gl-card)!important; --mf-raised:var(--gl-raised)!important;
+  --mf-ink:var(--gl-ink)!important; --mf-muted:var(--gl-muted)!important; --mf-line:var(--gl-line)!important;
+  --mf-green:var(--gl-accent)!important; --mf-mint:var(--gl-tint)!important;
+  --color-brand-50:var(--gl-tint)!important; --color-brand-100:var(--gl-tint)!important;
+  --color-brand-200:var(--gl-line)!important; --color-brand-300:var(--gl-accent)!important;
+  --color-brand-400:var(--gl-accent)!important; --color-brand-500:var(--gl-accent)!important;
+  --color-brand-600:var(--gl-button)!important; --color-brand-700:var(--gl-button)!important;
+  --color-brand-800:var(--gl-button)!important; --color-brand-900:var(--gl-tint)!important; --color-brand-950:var(--gl-tint)!important;
+  --color-income-400:var(--gl-positive)!important; --color-income-500:var(--gl-positive)!important; --color-income-600:var(--gl-positive)!important; --color-income-700:var(--gl-positive)!important;
+  --color-loss-400:var(--gl-negative)!important; --color-loss-500:var(--gl-negative)!important; --color-loss-600:var(--gl-negative)!important; --color-loss-700:var(--gl-negative)!important;
+  --color-emerald-300:var(--gl-positive)!important;
+  --a-bg:var(--gl-bg)!important; --a-card:var(--gl-card)!important; --a-ink:var(--gl-ink)!important; --a-muted:var(--gl-muted)!important; --a-line:var(--gl-line)!important; --a-green:var(--gl-accent)!important; --a-mint:var(--gl-tint)!important; --a-red:var(--gl-negative)!important;
+  --bank-bg:var(--gl-bg)!important; --bank-card:var(--gl-card)!important; --bank-text:var(--gl-ink)!important; --bank-muted:var(--gl-muted)!important; --bank-line:var(--gl-line)!important; --bank-green:var(--gl-accent)!important;
+}
+html:not(.dark) {--color-gray-50:var(--gl-bg);--color-gray-100:#EDF5F3;--color-gray-200:var(--gl-line);--color-gray-500:var(--gl-muted);--color-gray-900:var(--gl-ink);}
+html.dark,html.dark :is(.mf-standard,.mf-pipo-dialog) {
+  --color-gray-950:var(--gl-bg)!important; --color-gray-900:var(--gl-card)!important; --color-gray-800:var(--gl-raised)!important; --color-gray-700:var(--gl-line)!important;
+  --color-gray-600:var(--gl-muted)!important; --color-gray-500:var(--gl-muted)!important; --color-gray-400:var(--gl-muted)!important; --color-gray-300:#cdd5df!important; --color-gray-100:var(--gl-ink)!important;
+}
+html body{background:var(--gl-bg);color:var(--gl-ink)}
+html :focus-visible{outline-color:var(--gl-accent)!important}
+html :is(.gl-income,.income-text){color:var(--gl-positive)!important}
+html :is(.gl-expense,.expense-text,.av2-danger,.av212-danger){color:var(--gl-negative)!important}
+.gl-income-icon,.gl-expense-icon,.gl-warning-icon,.gl-brand-icon,.gl-analysis-icon {color:var(--icon-color)!important;background:color-mix(in srgb,var(--icon-color) 13%,var(--gl-card))!important}
+.gl-income-icon{--icon-color:var(--gl-positive)}.gl-expense-icon{--icon-color:var(--gl-negative)}.gl-warning-icon{--icon-color:var(--gl-budget-warning)}.gl-brand-icon{--icon-color:var(--gl-accent)}.gl-analysis-icon{--icon-color:var(--gl-analysis)}
+.gl-goal-progress{background:var(--gl-accent)!important}.gl-goal-progress[data-complete=true],.gl-positive-bar{background:var(--gl-positive)!important}.gl-warning-bar{background:var(--gl-budget-warning)!important}.gl-negative-bar{background:var(--gl-negative)!important}
+html .mf-inicio-card{--gl-amount:var(--gl-ink)}
+html .mf-inicio-card[data-tone=income]{--gl-amount:var(--gl-positive)}
+html .mf-inicio-card[data-tone=expense]{--gl-amount:var(--gl-negative)}
+.gl-hero-amount{color:var(--gl-amount)!important}.gl-hero-symbol{color:var(--gl-amount)!important;background:color-mix(in srgb,var(--gl-amount) 12%,var(--gl-card))!important}
+/* Unify every dashboard header. Use ink instead of white on pale surfaces. */
+html .mf-standard :is(.mf-money-hero,.mf-mov-hero,.av2-hero,.av212-hero,.mf-accounts-hero,.gl-themed-hero){background:var(--gl-header)!important;color:var(--gl-ink)!important;border:1px solid var(--gl-line)}
+html .mf-standard :is(.mf-money-hero,.mf-mov-hero,.av2-hero,.av212-hero,.mf-accounts-hero,.gl-themed-hero) :is(p,span,section,strong,div)[class~="text-white"],html .mf-standard :is(.mf-money-hero,.mf-mov-hero,.av2-hero,.av212-hero,.mf-accounts-hero,.gl-themed-hero) :is([class~="text-white/80"],[class~="text-white/90"]){color:var(--gl-ink)!important}
+html .mf-standard :is(.mf-money-hero,.mf-accounts-hero,.gl-themed-hero) :is([class~="bg-white/10"],[class~="bg-white/20"]){background:var(--gl-card)!important;border-color:var(--gl-line)!important}
+html .mf-standard .mf-hero-card{background:var(--gl-card)!important;border-color:var(--gl-line)!important;color:var(--gl-ink);box-shadow:none}
+html .mf-standard .mf-hero-card[data-selected=true]{border-color:var(--gl-accent)!important}
+html .mf-standard .av212-summary button{background:var(--gl-card)!important;border-color:var(--gl-line)!important;color:var(--gl-ink)!important}
+html .av212-summary small{color:var(--gl-muted)!important}
+html :is(.mf-head-actions>a,.mf-head-actions>button,.mf-head-back,.mf-mov-pill,[class~="bg-[#e4f3ec]"]){background:var(--gl-tint)!important;color:var(--gl-accent)!important}
+html :is(.mf-mov-tabs,.mf-mov-search,.mf-mov-field,.mf-mov-panel,.mf-mov-dialog,.av2-panel,.av2-profile,.av2-portal .av2-modal){background:var(--gl-card)!important;color:var(--gl-ink)!important;border-color:var(--gl-line)!important}
+html .mf-mov-search input{color:var(--gl-ink)!important}
+html :is(.mf-mov-search input,.mf-movement-modal input)::placeholder{color:var(--gl-muted)}
+html :is(.mf-mov-tabs button[aria-pressed=true],.mf-mov-chip.is-active,.av212-tabs button[aria-pressed=true],.mf-standard nav a[aria-current=page]){background:var(--gl-tint)!important;color:var(--gl-accent)!important;border-color:var(--gl-line)!important}
+html .mf-mov-table th{color:var(--gl-muted)}
+html .mf-mov-table :is(tr[data-selected=true],tbody tr:hover){background:var(--gl-raised)!important}
+html :is(.mf-mov-primary,.av212 .av212-primary,.mf-modal-submit,.mf-chat-send,[class~="bg-[#12634D]"],[class~="bg-[#075B46]"],[class~="bg-[#075b46]"],.gl-primary):not(header):not(.mf-accounts-hero):not(.mf-money-hero){background:var(--gl-button)!important;color:var(--gl-on-accent)!important}
+html :is(.gl-primary,.mf-modal-submit,.mf-chat-send){background:var(--gl-accent)!important;color:var(--gl-on-accent)!important}
+html :is([class~="text-[#12634D]"],[class~="text-[#075B46]"],[class~="text-[#075b46]"]){color:var(--gl-accent)!important}
+html :is([class~="bg-[#DDF3E9]"],[class~="bg-[#DDF3EB]"],[class~="bg-[#d9f3e6]"],.av2-avatar){background:var(--gl-tint)!important;color:var(--gl-accent)!important}
+html :is(.mf-movement-modal,.mf-movement-modal input:not([type=hidden]),.mf-movement-modal select:not([aria-hidden=true])){background:var(--gl-card)!important;color:var(--gl-ink)!important;border-color:var(--gl-line)!important}
+html .mf-movement-modal input:focus{border-color:var(--gl-accent)!important;box-shadow:none}
+html :is(.mf-pipo-launch,.mf-chat-user){border-color:var(--gl-accent)!important}
+html .mf-chat-user{background:var(--gl-button)!important;color:var(--gl-on-accent)!important}
+html :is(.mf-receipt-amount.ingreso,.mf-insight-card .positive,.av212 .av212-empty svg,.av212 .av212-icon.income){color:var(--gl-positive)!important}
+html :is(.mf-receipt-amount.egreso,.mf-insight-card .negative){color:var(--gl-negative)!important}
+html :is(.av212-icon.income,.av212-hint){background:color-mix(in srgb,var(--gl-positive) 10%,var(--gl-card))}
+html :is(.av212 .income-text){color:var(--gl-positive)!important}
+/* Legacy semantic utilities. Keep brand and money independent. */
+html :is(.text-red-500,.text-red-600,.text-red-700,.text-loss-600){color:var(--gl-negative)!important}
+html.dark :is([class~="dark:text-red-300"],[class~="dark:text-red-400"],[class~="dark:text-red-200"],[class~="dark:text-loss-400"]){color:var(--gl-negative)!important}
+html :is(.text-emerald-600,.text-emerald-700,.text-emerald-800){color:var(--gl-positive)!important}
+html.dark :is([class~="dark:text-emerald-300"],[class~="dark:text-emerald-400"]){color:var(--gl-positive)!important}
+html :is(.text-amber-600,.text-amber-700){color:var(--gl-warning)!important}
+html.dark :is([class~="dark:text-amber-300"],[class~="dark:text-amber-400"]){color:var(--gl-warning)!important}
+html :is(.bg-amber-500,.bg-orange-500){background:var(--gl-warning)!important}
+html :is(.bg-red-50,.bg-red-100,.bg-emerald-50,.bg-amber-50,.bg-amber-100){background:color-mix(in srgb,var(--gl-soft) 12%,var(--gl-card))!important}
+html :is(.bg-red-50,.bg-red-100,[class~="dark:bg-red-950"]){--gl-soft:var(--gl-negative)}
+html :is(.bg-emerald-50,[class~="dark:bg-emerald-950"]){--gl-soft:var(--gl-positive)}
+html :is(.bg-amber-50,.bg-amber-100,[class~="dark:bg-amber-950"]){--gl-soft:var(--gl-warning)}
+html.dark :is([class~="dark:bg-red-950"],[class~="dark:bg-emerald-950"],[class~="dark:bg-amber-950"]){background:color-mix(in srgb,var(--gl-soft) 12%,var(--gl-card))!important}
+html :is(.text-brand-700,.text-brand-600,[class~="dark:text-brand-300"],[class~="dark:text-brand-400"]){color:var(--gl-accent)!important}
+html .mf-standard :is(button,a,input)[type=checkbox]{accent-color:var(--gl-accent)}
+html .gl-brand-text{color:var(--gl-accent)!important;border-color:var(--gl-line)!important}
+html [role=switch][aria-checked=true]{background:var(--gl-button)!important}
+html .mf-standard :is(.mf-money-hero,.mf-mov-hero,.av2-hero,.av212-hero,.mf-accounts-hero,.gl-themed-hero) [class~="text-white/75"]{color:var(--gl-muted)!important}
+html .mf-hero-card [class~="bg-white"][class~="text-[#12634D]"]{background:var(--gl-tint)!important;color:var(--gl-accent)!important}
+html .mf-standard :is(.mf-money-hero,.mf-mov-hero,.av2-hero,.av212-hero,.mf-accounts-hero,.gl-themed-hero) [class~="bg-red-500"][class~="text-white"]{color:white!important}
+html .mf-accounts-hero button[aria-pressed=false]{color:var(--gl-ink)!important}
+html .mf-accounts-hero button[aria-pressed=true]{color:var(--gl-accent)!important;background:var(--gl-tint)!important}
+html .mf-standard :is(.mf-money-hero,.mf-accounts-hero,.gl-themed-hero) button[class~="bg-white"][class~="text-[#12634D]"]{background:var(--gl-tint)!important}
+html .mf-standard [class~="bg-white"][class~="text-[#12634D]"]{background:var(--gl-tint)!important}
+
+html .mf-beam-trail{stroke:var(--gl-accent)}
+html .mf-beam-core{stroke:color-mix(in srgb,var(--gl-accent) 60%,white)}
+html .mf-standard .av2-icon{background:var(--gl-raised)}
+
+/* Financial semantics are independent of the brand. */
+html :is(.mf-mov-amount,.gl-expense){color:var(--gl-negative)!important}
+html :is(.gl-income,.income-text){color:var(--gl-positive)!important}
+html :is(.mf-mov-field,.av2-row select,.av2-form input:not([type=checkbox]),.mf-movement-modal input:not([type=hidden]),.mf-movement-modal select:not([aria-hidden=true])){border-color:var(--gl-input)!important}
+html .mf-standard :is(.mf-mov-primary,.av2-primary,.gl-primary,.mf-chat-send){background:var(--gl-accent)!important;color:var(--gl-on-accent)!important}
+html .mf-standard .mf-mov-table thead{background:var(--gl-card)}
+/* Inicio: same rich hero in both appearances, no white cards or red/green totals. */
+html .mf-standard .mf-money-hero.mf-inicio-hero {
+ background:var(--gl-hero)!important;color:#FFFFFF!important;border:1px solid #FFFFFF25;
+ box-shadow:0 6px 20px #072e2914;
+}
+html.dark .mf-standard .mf-money-hero.mf-inicio-hero{box-shadow:none}
+html .mf-standard .mf-inicio-hero .mf-inicio-card{
+ background:#FFFFFF0C!important;color:#FFFFFF!important;border-color:#FFFFFF40!important;
+ box-shadow:none;min-height:150px;
+}
+html .mf-standard .mf-inicio-hero .mf-inicio-card[data-selected=true]{background:#FFFFFF12!important;border-color:#FFFFFF80!important}
+html .mf-standard .mf-inicio-hero .mf-inicio-card h2,
+html .mf-standard .mf-inicio-hero .mf-inicio-card .gl-hero-amount{color:#FFFFFF!important}
+html .mf-standard .mf-inicio-hero .mf-inicio-card :is([class~="text-white/80"],[class~="text-white/75"]){color:#E9F5F2!important}
+html .mf-standard .mf-inicio-hero .mf-inicio-card .gl-hero-symbol{background:#E3F3EC!important;color:#0B3B3C!important}
+html .mf-standard .mf-inicio-hero .mf-inicio-card [class~="bg-white"][class~="text-[#12634D]"]{background:#E3F3EC!important;color:#0B3B3C!important}
+html .mf-standard .mf-inicio-hero :is(.mf-head-actions>a,.mf-head-actions>button,.mf-head-back,[class~="bg-[#e4f3ec]"]){background:#E3F3EC!important;color:#0B3B3C!important}
+html .mf-standard .mf-inicio-hero .mf-beam-trail{stroke:#D2F7E8}
+html .mf-standard .mf-inicio-hero .mf-beam-core{stroke:#F0FFF9}
+@media(max-width:767px){html .mf-standard .mf-inicio-hero .mf-inicio-card{min-height:140px}}
+
+/* V4.8.2: focused overrides; keep the single light/dark preference. */
+html.dark .mf-standard .mf-inicio-hero .mf-inicio-card .gl-hero-symbol,
+html.dark .mf-standard .mf-inicio-hero .mf-inicio-card [class~="bg-white"][class~="text-[#12634D]"],
+html.dark .mf-standard .mf-inicio-hero :is(.mf-head-actions>a,.mf-head-actions>button,.mf-head-back,[class~="bg-[#e4f3ec]"]){background:#DDF3FC!important;color:#12384B!important}
+html.dark .mf-standard .mf-inicio-hero .mf-beam-trail{stroke:#A9E8FF}
+html.dark .mf-standard .mf-inicio-hero .mf-beam-core{stroke:#EFFAFF}
+html.dark .mf-standard .mf-inicio-hero .mf-inicio-card :is([class~="text-white/80"],[class~="text-white/75"]){color:#E3F0FA!important}
+html.dark .mf-standard :is(.mf-pipo-launch,.mf-mobile-nav a[aria-current=page]){border-color:var(--gl-accent)!important}
+html .gl-spark-tooltip{background:var(--gl-card);color:var(--gl-ink)!important;border:1px solid var(--gl-line);box-shadow:0 3px 12px #0002;font-weight:650;z-index:1}
+html .mf-pipo-home-input:focus-within{border-color:var(--gl-accent);box-shadow:0 0 0 1px var(--gl-accent)}
+html .mf-pipo-home-input input:focus-visible,html .mf-pipo-input input:focus-visible{outline:none!important}
+html .gl-movement-actions:focus{outline:none!important}
+.gl-movement-actions{background:var(--gl-card);color:var(--gl-ink);border:1px solid var(--gl-line);border-radius:24px;padding:24px;box-shadow:0 24px 80px #0003;width:min(100%,420px);max-height:85dvh;overflow:auto}
+.gl-movement-actions button:focus-visible{outline:2px solid var(--gl-accent);outline-offset:3px}
+.gl-action-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--gl-line);border-radius:13px;text-align:left;width:100%;font-size:14px;font-weight:650}
+.gl-action-row:hover{background:var(--gl-raised)}
+.gl-action-row.gl-delete-action{color:var(--gl-negative)}
+.gl-category-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 8px;border-radius:12px;transition:opacity .18s,background .18s;color:var(--gl-ink)}
+.gl-category-choice:hover,.gl-category-choice[aria-pressed=true]{background:var(--gl-tint)}
+.gl-category-choice[data-dim=true]{opacity:.38}.gl-category-choice[data-dim=true]:hover,.gl-category-choice[data-dim=true]:focus-visible{opacity:1}
+.gl-category-ring{transition:opacity .2s;cursor:pointer}.gl-category-ring[data-dim=true]{opacity:.16}
+@media(prefers-reduced-motion:reduce){.gl-category-choice,.gl-category-ring{transition:none}}
+
+html.dark .mf-standard .mf-bank-hero{background:var(--gl-header)!important;border-color:var(--gl-line)!important}
+html.dark .mf-standard .mf-bank-privacy{background:var(--gl-tint)!important;color:var(--gl-ink)!important}
+html.dark .mf-standard .mf-mov-tabs button[aria-pressed=true]{background:var(--gl-tint)!important;color:var(--gl-accent)!important}
+html .gl-category-choice:focus-visible{outline:2px solid var(--gl-accent);outline-offset:2px}

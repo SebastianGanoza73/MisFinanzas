@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   getDeferredPrompt,
+  takeDeferredPrompt,
   getIsInstalled,
   markInstalled,
   subscribe,
@@ -104,7 +105,7 @@ export function usePwaInstall() {
   }, [])
 
   const promptInstall = useCallback(async () => {
-    const prompt = getDeferredPrompt()
+    const prompt = takeDeferredPrompt()
     if (!prompt) return
 
     try {

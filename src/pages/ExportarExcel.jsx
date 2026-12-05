@@ -1,3 +1,5 @@
+import {GlacioField} from '../components/GlacioSelect'
+import {alertGlacio} from '../lib/glacioDialog'
 import { useState, useMemo } from 'react'
 import ExcelJS from 'exceljs'
 import { useMovimientos } from '../hooks/useMovimientos'
@@ -57,7 +59,7 @@ export default function ExportarExcel() {
 
   const handleExportar = async () => {
     if (filtrados.length === 0) {
-      alert('No hay movimientos en el rango seleccionado.')
+      await alertGlacio('No hay movimientos en el rango seleccionado.',{title:'Sin movimientos para exportar'})
       return
     }
 
@@ -78,7 +80,7 @@ export default function ExportarExcel() {
       })
 
     const wb = new ExcelJS.Workbook()
-    wb.creator = 'MisFinanzas'
+    wb.creator = 'Glacio'
 
     // ---------- Hoja Resumen ----------
     const wsResumen = wb.addWorksheet('Resumen')
@@ -86,7 +88,7 @@ export default function ExportarExcel() {
 
     wsResumen.mergeCells('A1:B1')
     const titulo = wsResumen.getCell('A1')
-    titulo.value = 'MisFinanzas — Resumen'
+    titulo.value = 'Glacio — Resumen'
     titulo.font = { size: 16, bold: true, color: { argb: BLANCO } }
     titulo.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: VERDE } }
     titulo.alignment = { vertical: 'middle' }
@@ -169,20 +171,13 @@ export default function ExportarExcel() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `MisFinanzas_${getFechaLocal()}.xlsx`
+    a.download = `Glacio_${getFechaLocal()}.xlsx`
     a.click()
     URL.revokeObjectURL(url)
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 text-white p-6 sm:p-8 shadow-lg shadow-brand-900/15">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-100 mb-2">Exportar datos</p>
-        <h1 className="text-2xl sm:text-3xl font-bold mb-1 tracking-tight">Exporta tus movimientos a Excel</h1>
-        <p className="text-sm text-brand-100">
-          Elige un rango de fechas y un tipo de movimiento, y descarga un archivo listo para tus registros.
-        </p>
-      </div>
 
       <div className="bg-white dark:bg-gray-900 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 rounded-2xl p-6 flex flex-col gap-4">
         <div>
@@ -194,7 +189,7 @@ export default function ExportarExcel() {
 
         <div>
           <label className="text-sm text-gray-700 dark:text-gray-300">Rango de exportación</label>
-          <select
+          <GlacioField
             value={rango}
             onChange={(e) => setRango(e.target.value)}
             className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
@@ -203,7 +198,7 @@ export default function ExportarExcel() {
             <option value="mes">Último mes</option>
             <option value="todo">Todo</option>
             <option value="personalizado">Personalizado</option>
-          </select>
+          </GlacioField>
         </div>
 
         {rango === 'personalizado' && (
@@ -231,7 +226,7 @@ export default function ExportarExcel() {
 
         <div>
           <label className="text-sm text-gray-700 dark:text-gray-300">Tipo de transacción</label>
-          <select
+          <GlacioField
             value={tipo}
             onChange={(e) => setTipo(e.target.value)}
             className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl text-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
@@ -239,7 +234,7 @@ export default function ExportarExcel() {
             <option value="ambos">Ambos</option>
             <option value="ingreso">Ingreso</option>
             <option value="egreso">Egreso</option>
-          </select>
+          </GlacioField>
         </div>
 
         <p className="text-xs text-gray-400 dark:text-gray-500">

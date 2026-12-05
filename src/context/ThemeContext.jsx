@@ -1,207 +1,22 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-
 const ThemeContext = createContext()
-
-
-
-function getSystemTheme() {
-
-  return window.matchMedia(
-    '(prefers-color-scheme: dark)'
-  ).matches
-    ? 'dark'
-    : 'light'
-
+const modes = ['light', 'dark', 'system']
+function savedTheme() {
+  try { const value = localStorage.getItem('themePreference'); return modes.includes(value) ? value : 'system' } catch { return 'system' }
 }
-
-
-
-
-
 export function ThemeProvider({ children }) {
-
-
-  const [theme, setTheme] = useState(() => {
-
-
-    const saved =
-      localStorage.getItem('themePreference')
-
-
-    return saved || 'system'
-
-
-  })
-
-
-
-
-
-
-  const applyTheme = (selectedTheme) => {
-
-
-    const root =
-      document.documentElement
-
-
-
-    let finalTheme = selectedTheme
-
-
-
-    if(selectedTheme === 'system') {
-
-      finalTheme = getSystemTheme()
-
-    }
-
-
-
-    if(finalTheme === 'dark') {
-
-      root.classList.add('dark')
-
-    } else {
-
-      root.classList.remove('dark')
-
-    }
-
-
-  }
-
-
-
-
-
-
-
+  const [theme, setTheme] = useState(savedTheme)
   useEffect(() => {
-
-
-    applyTheme(theme)
-
-
-
-    localStorage.setItem(
-      'themePreference',
-      theme
-    )
-
-
-  }, [theme])
-
-
-
-
-
-
-
-
-
-  useEffect(() => {
-
-
-    const media =
-      window.matchMedia(
-        '(prefers-color-scheme: dark)'
-      )
-
-
-
-
-    const handleSystemChange = () => {
-
-
-      if(theme === 'system') {
-
-        applyTheme('system')
-
-      }
-
-
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && media.matches))
+      delete document.documentElement.dataset.glacioPalette
     }
-
-
-
-
-
-    media.addEventListener(
-      'change',
-      handleSystemChange
-    )
-
-
-
-
-
-    return () => {
-
-
-      media.removeEventListener(
-        'change',
-        handleSystemChange
-      )
-
-
-    }
-
-
-
+    apply()
+    try { localStorage.setItem('themePreference', theme); localStorage.removeItem('glacioPalette') } catch { /* Storage may be blocked. */ }
+    media.addEventListener('change', apply)
+    return () => media.removeEventListener('change', apply)
   }, [theme])
-
-
-
-
-
-
-
-
-
-  const changeTheme = (newTheme) => {
-
-
-    setTheme(newTheme)
-
-
-  }
-
-
-
-
-
-
-
-  return (
-
-    <ThemeContext.Provider
-
-      value={{
-        theme,
-        changeTheme
-      }}
-
-    >
-
-      {children}
-
-    </ThemeContext.Provider>
-
-  )
-
-
+  return <ThemeContext.Provider value={{theme, changeTheme: value => { if (modes.includes(value)) setTheme(value) }}}>{children}</ThemeContext.Provider>
 }
-
-
-
-
-
-
-
-
-export function useTheme() {
-
-  return useContext(ThemeContext)
-
-}
+export function useTheme() { return useContext(ThemeContext) }

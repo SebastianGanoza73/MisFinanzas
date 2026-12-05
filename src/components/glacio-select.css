@@ -1,0 +1,23 @@
+/* Inline, one-column selector. Never let a surrounding flex label place the panel beside its trigger. */
+.glacio-select.gl-select-root{display:grid!important;grid-template-columns:minmax(0,1fr);align-items:start!important;gap:0!important;position:relative;width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-align:left;font:inherit;color:var(--gl-ink,#0f2a2b)}
+.gl-select-root>.gl-select-trigger,.gl-select-root>.gl-select-panel{grid-column:1;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.gl-select-root .gl-select-trigger{display:flex;align-items:center;gap:9px;min-height:46px;border:1px solid var(--gl-line,#d6e4e2);border-radius:12px;background:var(--gl-card,#fff);color:var(--gl-ink,#0f2a2b);padding:9px 11px;font:inherit;font-size:13px;font-weight:550;text-align:left;box-shadow:none}
+.gl-select-root .gl-select-trigger[aria-expanded=true]{border-color:var(--gl-accent,#0b8460);background:color-mix(in srgb,var(--gl-tint,#e3f3ec) 35%,var(--gl-card,#fff))}
+.gl-select-root .gl-select-icon{display:grid;place-items:center;flex:none;border-radius:10px;background:var(--gl-tint,#e3f3ec);color:var(--gl-accent,#0b8460)}
+.gl-select-root .gl-select-text{display:block;flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.35;text-align:left}
+.gl-select-root .gl-select-trigger .gl-select-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl-select-root .gl-select-text small{display:block;color:var(--gl-muted,#4a6566);font-size:11px;font-weight:400;margin-top:2px}
+.gl-select-root .gl-select-chevron{flex:none;color:var(--gl-muted,#4a6566);transition:transform .15s ease}.gl-select-trigger[aria-expanded=true] .gl-select-chevron{transform:rotate(180deg)}
+.gl-select-root>.gl-select-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;position:static;margin-top:6px;border:1px solid var(--gl-line,#d6e4e2);border-radius:14px;background:var(--gl-card,#fff);padding:6px;box-shadow:0 4px 14px #00000009}
+.gl-select-root .gl-select-options{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;max-height:min(248px,36dvh);overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;scrollbar-width:thin;scrollbar-color:var(--gl-line,#d6e4e2) transparent}
+.gl-select-root .gl-select-option{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:46px;box-sizing:border-box;border:1px solid transparent;border-radius:10px;background:transparent;padding:7px 9px;color:var(--gl-ink,#0f2a2b);text-align:left;font:inherit;font-size:13px;font-weight:550;box-shadow:none}
+.gl-select-root .gl-select-option[aria-pressed=true]{background:var(--gl-tint,#e3f3ec);border-color:var(--gl-line,#d6e4e2)}.gl-select-root .gl-select-check{color:var(--gl-accent,#0b8460);flex:none}
+@media(hover:hover){.gl-select-root .gl-select-option:hover{background:var(--gl-tint,#e3f3ec)}}
+.gl-select-root .gl-select-search{display:flex;align-items:center;gap:7px;min-width:0;padding:0 3px 4px;color:var(--gl-muted,#4a6566)}.gl-select-root .gl-select-search svg{flex:none}.gl-select-root .gl-select-search input{flex:1;width:100%;min-width:0;min-height:40px;box-sizing:border-box;border:1px solid var(--gl-line,#d6e4e2);border-radius:10px;padding:7px 9px;background:var(--gl-card,#fff);color:var(--gl-ink,#0f2a2b);font:inherit;font-size:13px}
+.gl-select-empty{display:block;padding:12px;font-size:12px;color:var(--gl-muted,#4a6566)}.gl-select-root button:disabled{opacity:.55;cursor:not-allowed}.gl-select-root :is(button,input):focus-visible{outline:2px solid var(--gl-accent,#0b8460);outline-offset:1px}
+/* Selectors embedded in horizontal preference/filter rows get the full row when expanded. */
+.av2-row .gl-select-root{flex:0 1 180px;width:auto;min-width:0;max-width:55%}.av2-row:has(>.gl-select-root[data-open=true]){flex-wrap:wrap}.av2-row>.gl-select-root[data-open=true]{flex:1 0 100%;width:100%;max-width:100%}
+.gl-radar-filter .gl-select-root{width:min(65%,240px);min-width:0}.gl-radar-filter:has(>.gl-select-root[data-open=true]){flex-wrap:wrap}.gl-radar-filter>.gl-select-root[data-open=true]{width:100%;max-width:100%;flex:1 0 100%}
+.gl-select-root>select[aria-hidden=true]{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
+@media(prefers-reduced-motion:reduce){.gl-select-root .gl-select-chevron{transition:none}}
+.gl-radar-filter:has(>.gl-select-root[data-open=true]){display:grid!important;grid-template-columns:minmax(0,1fr);justify-items:stretch}

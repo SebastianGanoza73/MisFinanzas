@@ -53,7 +53,7 @@ export default function MetaCard({ meta, onEditar, onEliminar, compact = false }
         </div>
         <div className="flex items-center justify-between mt-1.5">
           <p className="text-xs font-medium text-gray-400 dark:text-gray-500">
-            {progreso.toFixed(0)}% completado · se actualiza con tus ingresos y gastos
+            {progreso.toFixed(0)}% completado · según tus aportaciones registradas
           </p>
           {compact && (
             <TrendArrow

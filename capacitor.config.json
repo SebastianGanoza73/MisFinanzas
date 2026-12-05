@@ -1,0 +1,10 @@
+{
+    "appId":  "com.misfinanzas.app",
+    "appName":  "Glacio",
+    "webDir":  "dist",
+    "plugins":  {
+                    "SystemBars":  {
+                                       "insetsHandling":  "disable"
+                                   }
+                }
+}

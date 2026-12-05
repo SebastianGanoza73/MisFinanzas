@@ -1,103 +1,29 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-
-export function useMetas() {
-  const { user } = useAuth()
-  const [metas, setMetas] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  const fetchMetas = useCallback(async () => {
-    if (!user) return
-    setLoading(true)
-
-    const { data: metasData, error } = await supabase
-      .from('metas_ahorro')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: true })
-
-    if (error) {
-      setLoading(false)
-      return
-    }
-
-    // La app es visual (no está conectada al banco), así que en vez de
-    // pedirle a la persona que "aporte" manualmente a cada meta, el
-    // progreso de CADA meta se calcula de forma independiente a partir del
-    // ahorro neto disponible (ingresos - egresos): cada meta muestra su
-    // propio porcentaje hasta su propio objetivo, usando el mismo ahorro
-    // total. (Antes se repartía como una sola bolsa entre metas por
-    // prioridad, así que si dos metas compartían prioridad, solo la más
-    // antigua mostraba avance y a la otra "no le tocaba" nada — ya no.)
-    const { data: movimientos } = await supabase
-      .from('movimientos')
-      .select('tipo, monto, fecha')
-      .eq('user_id', user.id)
-
-    let ahorroDisponible = 0
-    const ahorroPorMes = {}
-    movimientos?.forEach((m) => {
-      const monto = Number(m.monto)
-      ahorroDisponible += m.tipo === 'ingreso' ? monto : -monto
-
-      const clave = m.fecha.slice(0, 7) // YYYY-MM
-      ahorroPorMes[clave] = (ahorroPorMes[clave] ?? 0) + (m.tipo === 'ingreso' ? monto : -monto)
-    })
-    ahorroDisponible = Math.max(0, ahorroDisponible)
-
-    const ahora = new Date()
-    const claveMesActual = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}`
-    const mesAnteriorDate = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1)
-    const claveMesAnterior = `${mesAnteriorDate.getFullYear()}-${String(mesAnteriorDate.getMonth() + 1).padStart(2, '0')}`
-    const aporteEsteMesTotal = ahorroPorMes[claveMesActual] ?? 0
-    const aporteMesAnteriorTotal = ahorroPorMes[claveMesAnterior] ?? 0
-
-    let tendencia = 'flat'
-    if (aporteEsteMesTotal > aporteMesAnteriorTotal) tendencia = 'up'
-    else if (aporteEsteMesTotal < aporteMesAnteriorTotal) tendencia = 'down'
-
-    const metasConProgreso = metasData.map((m) => ({
-      ...m,
-      monto_actual: Math.min(Number(m.monto_objetivo), ahorroDisponible),
-      aporteEsteMes: aporteEsteMesTotal,
-      aporteMesAnterior: aporteMesAnteriorTotal,
-      tendencia,
-    }))
-
-    setMetas(metasConProgreso)
-    setLoading(false)
-  }, [user])
-
-  useEffect(() => {
-    fetchMetas()
-  }, [fetchMetas])
-
-  const addMeta = async (meta) => {
-    const { error } = await supabase
-      .from('metas_ahorro')
-      .insert([{ ...meta, user_id: user.id }])
-    if (!error) await fetchMetas()
-    return { error }
-  }
-
-  const updateMeta = async (id, cambios) => {
-    const { error } = await supabase
-      .from('metas_ahorro')
-      .update(cambios)
-      .eq('id', id)
-    if (!error) await fetchMetas()
-    return { error }
-  }
-
-  const deleteMeta = async (id) => {
-    const { error } = await supabase
-      .from('metas_ahorro')
-      .delete()
-      .eq('id', id)
-    if (!error) await fetchMetas()
-    return { error }
-  }
-
-  return { metas, loading, addMeta, updateMeta, deleteMeta, refetch: fetchMetas }
+export function useMetas({ incluirArchivadas = false } = {}) {
+ const { user } = useAuth(); const uid=user?.id
+ const [metas,setMetas]=useState([]), [loading,setLoading]=useState(true), [error,setError]=useState(null)
+ const refetch=useCallback(async()=>{
+  if(!uid){setMetas([]);setLoading(false);return {error:null}}
+  const [m,p]=await Promise.all([supabase.from('metas_ahorro').select('*').eq('user_id',uid).order('created_at'),supabase.from('metas_progreso_v2').select('*').eq('user_id',uid)])
+  const error=m.error||p.error;setError(error);setLoading(false)
+  if(error)return {error}
+  const map=new Map(p.data.map(x=>[x.id,x]))
+  setMetas(m.data.filter(x=>incluirArchivadas||!x.archivada).map(x=>{const a=map.get(x.id);const actual=Number(a?.mes_actual||0), anterior=Number(a?.mes_anterior||0);return {...x,monto_actual:Number(a?.reservado||0),aporteEsteMes:actual,aporteMesAnterior:anterior,tendencia:actual>anterior?'up':actual<anterior?'down':'flat'}}));return {error:null}
+ },[uid,incluirArchivadas])
+ useEffect(()=>{setLoading(true);setMetas([]);refetch()},[refetch])
+ async function mutate(q){const r=await q;if(!r.error)await refetch();return r}
+ const addMeta=meta=>mutate(supabase.from('metas_ahorro').insert({...meta,user_id:uid}))
+ const updateMeta=(id,cambios)=>mutate(supabase.from('metas_ahorro').update(cambios).eq('id',id).eq('user_id',uid).select('id').single())
+ const deleteMeta=id=>updateMeta(id,{archivada:true})
+ async function eliminarMetaVacia(id){
+  if(!uid)return {error:new Error('Inicia sesión.')};
+  const meta=metas.find(m=>m.id===id);if(!meta||Number(meta.monto_actual)!==0)return {error:new Error('Retira el ahorro o archiva la meta para conservar su historial.')};
+  const h=await supabase.from('aportes_metas').select('id').eq('user_id',uid).eq('meta_id',id).limit(1);
+  if(h.error)return h;if(h.data.length)return {error:new Error('Esta meta tiene historial de aportes. Archívala para conservarlo.')};
+  return mutate(supabase.from('metas_ahorro').delete().eq('id',id).eq('user_id',uid).select('id').single());
+ }
+ const registrarAporte=(id,monto,nota,fecha,operacion)=>mutate(supabase.rpc('registrar_aporte_meta',{p_meta:id,p_monto:monto,p_nota:nota,p_fecha:fecha,p_id:operacion}))
+ return {metas,loading,error,addMeta,updateMeta,deleteMeta,eliminarMetaVacia,registrarAporte,refetch}
 }

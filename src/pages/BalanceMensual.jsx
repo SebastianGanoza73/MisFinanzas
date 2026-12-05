@@ -110,13 +110,6 @@ export default function BalanceMensual() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 text-white p-6 sm:p-8 shadow-lg shadow-brand-900/15">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-100 mb-2">Balance mensual</p>
-        <h1 className="text-2xl sm:text-3xl font-bold mb-1 tracking-tight">Tu mes en números</h1>
-        <p className="text-sm text-brand-100">
-          Revisa tus ingresos, egresos y ahorro del mes, y compara con el mes anterior.
-        </p>
-      </div>
 
       {loading ? (
         <p className="text-gray-500 dark:text-gray-400 text-sm">Cargando...</p>
@@ -129,22 +122,22 @@ export default function BalanceMensual() {
             <h2 className="text-lg font-bold tracking-tight text-gray-900 dark:text-gray-100 mb-4">
               Balance del mes
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <div className="bg-brand-50 dark:bg-brand-900/20 rounded-xl p-4">
                 <p className="text-xs uppercase text-brand-600 dark:text-brand-400 mb-1">↑ Ingresos</p>
-                <p className="text-lg font-bold text-brand-700 dark:text-brand-400">
+                <p className="text-lg break-words font-bold text-brand-700 dark:text-brand-400">
                   {formatMoney(stats.ingresos)}
                 </p>
               </div>
               <div className="bg-red-50 dark:bg-red-900/20 rounded-xl p-4">
                 <p className="text-xs uppercase text-red-500 dark:text-red-400 mb-1">↓ Egresos</p>
-                <p className="text-lg font-bold text-red-600 dark:text-red-400">
+                <p className="text-lg break-words font-bold text-red-600 dark:text-red-400">
                   {formatMoney(stats.egresos)}
                 </p>
               </div>
-              <div className="bg-gray-800 dark:bg-gray-800 rounded-xl p-4">
+              <div className="col-span-2 sm:col-span-1 bg-gray-800 rounded-xl p-4">
                 <p className="text-xs uppercase text-gray-300 mb-1">Ahorro del mes</p>
-                <p className="text-lg font-bold text-white">{formatMoney(stats.ahorro)}</p>
+                <p className="text-lg break-words font-bold text-white">{formatMoney(stats.ahorro)}</p>
               </div>
             </div>
           </div>

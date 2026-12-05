@@ -1,56 +1,9 @@
-import { formatFecha, formatMoney } from '../lib/formatters'
-
-export default function MovimientoAcciones({ movimiento, onClose, onEdit, onDelete }) {
-  return (
-    <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl shadow-black/10 p-7 sm:p-8 animate-scale-in">
-        <div className="flex items-center gap-3 mb-6">
-          <span className="text-4xl">{movimiento.categorias?.icono ?? '💰'}</span>
-          <div>
-            <p className="font-semibold text-lg text-gray-900 dark:text-gray-100">
-              {movimiento.categorias?.nombre ?? 'Sin categoría'}
-            </p>
-            <p className="text-base text-gray-500 dark:text-gray-400">
-              {formatFecha(movimiento.fecha)}
-            </p>
-          </div>
-        </div>
-
-        <p
-          className={`text-4xl font-extrabold mb-1 ${
-            movimiento.tipo === 'ingreso' ? 'text-brand-600 dark:text-brand-400' : 'text-loss-600 dark:text-loss-400'
-          }`}
-        >
-          {movimiento.tipo === 'ingreso' ? '+' : '−'} {formatMoney(movimiento.monto)}
-        </p>
-        {movimiento.descripcion && (
-          <p className="text-base text-gray-500 dark:text-gray-400 mb-6">{movimiento.descripcion}</p>
-        )}
-
-        <div className="flex flex-col gap-2.5 mt-5">
-          <button
-            onClick={onEdit}
-            className="w-full py-3.5 rounded-xl text-base font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-colors active:scale-[0.98]"
-          >
-            ✏️ Editar
-          </button>
-          <button
-            onClick={onDelete}
-            className="w-full py-3.5 rounded-xl text-base font-semibold bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/20 dark:hover:bg-red-900/30 dark:text-red-400 transition-colors active:scale-[0.98]"
-          >
-            🗑️ Eliminar
-          </button>
-          <button
-            onClick={onClose}
-            className="w-full py-3.5 rounded-xl text-base font-semibold text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors active:scale-[0.98]"
-          >
-            Cancelar
-          </button>
-        </div>
-      </div>
-    </div>
-  )
+import {useEffect} from 'react'
+import {ArrowDownLeft,ArrowUpRight,Pencil,Trash2,X,ChevronRight,CalendarDays} from 'lucide-react'
+import ModalOverlayPortal from './ModalOverlayPortal'
+import {formatFecha,formatMoney} from '../lib/formatters'
+export default function MovimientoAcciones({movimiento,onClose,onEdit,onDelete}){
+ const income=movimiento.tipo==='ingreso',Icon=income?ArrowDownLeft:ArrowUpRight;
+ useEffect(()=>{const close=e=>{if(e.key==='Escape'){e.preventDefault();onClose()}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close)},[onClose]);
+ return <ModalOverlayPortal onBack={onClose}><div className="fixed inset-0 grid place-items-center bg-black/45 backdrop-blur-[2px] p-4" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section role="dialog" aria-modal="true" aria-label="Detalle del movimiento" className="gl-movement-actions animate-scale-in"><header className="flex items-center justify-between gap-3"><span className="text-sm font-semibold">Detalle del movimiento</span><button type="button" aria-label="Cerrar" className="grid size-9 place-items-center rounded-full bg-gray-100 dark:bg-gray-800" onClick={onClose}><X size={18}/></button></header><div className="my-5 rounded-2xl bg-gray-50 p-4 dark:bg-gray-800"><div className="flex items-center gap-3"><span className={'grid size-11 place-items-center rounded-xl '+(income?'gl-income-icon':'gl-expense-icon')}><Icon size={23}/></span><div className="min-w-0"><p className="text-sm font-semibold break-words">{movimiento.comercio||movimiento.categorias?.nombre||'Movimiento'}</p><p className="text-xs text-gray-500">{movimiento.categorias?.nombre||'Sin categoría'} · {income?'Ingreso':'Egreso'}</p></div></div><p className={'mt-4 text-3xl font-bold tabular-nums '+(income?'gl-income':'gl-expense')}>{income?'+':'−'} {formatMoney(movimiento.monto)}</p><p className="mt-2 flex items-center gap-2 text-xs text-gray-500"><CalendarDays size={14}/>{formatFecha(movimiento.fecha)}</p>{movimiento.descripcion&&<p className="mt-2 text-sm break-words">{movimiento.descripcion}</p>}</div><div className="space-y-2"><button type="button" className="gl-action-row" onClick={onEdit}><span className="flex items-center gap-3"><Pencil size={18}/>Editar movimiento</span><ChevronRight size={16}/></button><button type="button" className="gl-action-row gl-delete-action" onClick={onDelete}><span className="flex items-center gap-3"><Trash2 size={18}/>Eliminar movimiento</span><ChevronRight size={16}/></button><button type="button" className="mt-2 w-full rounded-xl py-2 text-sm text-gray-500" onClick={onClose}>Cancelar</button></div></section></div></ModalOverlayPortal>
 }

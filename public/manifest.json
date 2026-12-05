@@ -1,11 +1,11 @@
 {
-  "name": "MisFinanzas",
-  "short_name": "MisFinanzas",
+  "name": "Glacio",
+  "short_name": "Glacio",
   "description": "Controla tus ingresos, egresos y metas de ahorro",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#082720",
-  "theme_color": "#166650",
+  "background_color": "#0B2028",
+  "theme_color": "#075B46",
   "icons": [
     {
       "src": "/icon-192.png",

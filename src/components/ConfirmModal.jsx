@@ -1,6 +1,7 @@
+import ModalOverlayPortal from './ModalOverlayPortal'
 export default function ConfirmModal({ title, message, onConfirm, onCancel }) {
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-[60] px-4 animate-fade-in">
+    <ModalOverlayPortal onBack={onCancel}><div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-[60] px-4 animate-fade-in">
       <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl shadow-black/10 p-7 sm:p-8 animate-scale-in">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-3">{title}</h2>
         <p className="text-base text-gray-600 dark:text-gray-400 mb-7">{message}</p>
@@ -19,6 +20,6 @@ export default function ConfirmModal({ title, message, onConfirm, onCancel }) {
           </button>
         </div>
       </div>
-    </div>
+    </div></ModalOverlayPortal>
   )
 }

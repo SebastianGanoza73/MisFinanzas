@@ -1,0 +1,18 @@
+/* V2.0.4: modal viewport and independently scrolling panels */
+html:has(dialog[open]),body:has(dialog[open]),html:has(.mf-modal-portal),body:has(.mf-modal-portal){overflow:hidden!important;overscroll-behavior:none}
+.mf-modal-portal.av2-portal{position:fixed!important;inset:auto 0 auto 0!important;top:var(--mf-modal-top,0px)!important;height:var(--mf-modal-height,100dvh)!important;isolation:isolate;overflow:hidden;overscroll-behavior:none}
+.mf-modal-portal.av2-portal>div{position:absolute!important;inset:0!important;top:0!important;height:100%!important;display:grid!important;place-items:center!important;box-sizing:border-box;padding:12px!important;overflow:hidden!important;overscroll-behavior:none;animation:none!important}
+.mf-modal-portal.av2-portal>div> :is(div,form,section){min-height:0;max-height:100%!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box}
+.mf-modal-portal :focus-visible{outline:2px solid #159d72;outline-offset:2px}
+dialog[open]{max-height:calc(100dvh - 24px);overscroll-behavior:contain;overflow-y:auto}
+.mf-account-track{display:flex;min-width:0;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:5px 5px 8px;scroll-padding-inline:5px}
+.mf-account-track::-webkit-scrollbar{display:none}
+.mf-account-track>.mf-account-slide{flex:0 0 258px;min-width:0;scroll-snap-align:center;scroll-snap-stop:always}
+.mf-account-track>.mf-account-add{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;aspect-ratio:1.65;border:1px dashed #ffffff66;border-radius:22px;background:#ffffff08;min-height:150px}
+.mf-account-dots{display:flex;justify-content:center;gap:6px;margin-top:5px}.mf-account-dots button{width:8px;height:8px;border-radius:20px;background:#ffffff55;position:relative}.mf-account-dots button:before{content:'';position:absolute;inset:-7px}.mf-account-dots button[aria-current=true]{width:22px;background:#b9e8db}
+@media(max-width:767px){.mf-account-track{padding-inline:7%;scroll-padding-inline:7%;margin-inline:-16px;gap:12px}.mf-account-track>.mf-account-slide{flex-basis:100%}.mf-accounts-hero .mf-premium-heading{gap:7px}.mf-accounts-hero .mf-head-actions{gap:5px}.mf-accounts-hero .mf-head-actions>*{width:34px;height:34px;flex:none}.mf-accounts-hero .mf-premium-heading h1{font-size:clamp(18px,5vw,24px);white-space:nowrap}.mf-accounts-hero .mf-account-total{font-size:clamp(30px,8vw,40px)}}
+.mf-accounts-hero .mf-head-actions>button{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#e4f3ec;color:#075b46;flex:none}
+.dark .mf-accounts-hero .mf-head-actions>button{background:#b9e8db;color:#075b46}
+@media(min-width:768px){.mf-account-track{padding-inline:max(5px,calc((100% - 258px)/2));scroll-padding-inline:max(5px,calc((100% - 258px)/2))}}
+@media(max-width:767px){.mf-account-track>.mf-account-slide{flex-basis:100%}.mf-accounts-hero .mf-head-actions>button{width:34px;height:34px}}
+.mf-modal-portal .express-overlay{align-items:center!important;justify-content:center!important}

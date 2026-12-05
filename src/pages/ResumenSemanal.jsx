@@ -90,13 +90,6 @@ export default function ResumenSemanal() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 text-white p-6 sm:p-8 shadow-lg shadow-brand-900/15">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-100 mb-2">Resumen semanal</p>
-        <h1 className="text-2xl sm:text-3xl font-bold mb-1 tracking-tight">Tu semana en números</h1>
-        <p className="text-sm text-brand-100">
-          Compará tu semana actual con la anterior y descubrí recomendaciones automáticas.
-        </p>
-      </div>
 
       {loading ? (
         <p className="text-gray-500 dark:text-gray-400 text-sm">Cargando...</p>

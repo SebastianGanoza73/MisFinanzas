@@ -1,134 +1,33 @@
-import { useState } from 'react'
-import { useMetas } from '../hooks/useMetas'
+import ModalOverlayPortal from '../components/ModalOverlayPortal'
+import NotificacionesBoton from '../components/NotificacionesBoton'
+import {useState,useEffect} from 'react'
+import {Plus,Minus,Target,Archive,RotateCcw,History,Pencil,X,CheckCircle2,Info,Trash2} from 'lucide-react'
+import {useMetas} from '../hooks/useMetas'
+import {useAuth} from '../context/AuthContext'
+import {supabase} from '../lib/supabase'
+import {formatMoney,getFechaLocal,formatFecha} from '../lib/formatters'
 import MetaModal from '../components/MetaModal'
-import ConfirmModal from '../components/ConfirmModal'
-import MetaCard from '../components/MetaCard'
-import MetaCarousel from '../components/MetaCarousel'
-import MetasListModal from '../components/MetasListModal'
-
-export default function MetasAhorro() {
-  const { metas, loading, addMeta, updateMeta, deleteMeta } = useMetas()
-  const [creando, setCreando] = useState(false)
-  const [editando, setEditando] = useState(null)
-  const [borrando, setBorrando] = useState(null)
-  const [verTodos, setVerTodos] = useState(false)
-
-  const confirmarBorrado = async () => {
-    await deleteMeta(borrando.id)
-    setBorrando(null)
-  }
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 text-white p-6 sm:p-8 shadow-lg shadow-brand-900/15">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-100 mb-2">
-          Metas de ahorro
-        </p>
-
-        <h1 className="text-2xl sm:text-3xl font-bold mb-1 tracking-tight">
-          Alcanza tus metas, un aporte a la vez
-        </h1>
-
-        <p className="text-sm text-brand-100 mb-4">
-          El progreso se actualiza solo con tus ingresos y egresos registrados: no necesitas aportar manualmente.
-        </p>
-
-        <button
-          onClick={() => setCreando(true)}
-          className="bg-white text-brand-700 font-semibold px-5 py-2.5 rounded-xl hover:bg-brand-50 active:scale-95 transition-all shadow-sm"
-        >
-          + Nueva meta
-        </button>
-      </div>
-
-      {/* En mobile solo vive el slider + botón "Ver todos" */}
-      {!loading && metas.length > 0 && (
-        <div className="sm:hidden">
-          <MetaCarousel
-            metas={metas}
-            onEditar={(m) => setEditando(m)}
-            onEliminar={(m) => setBorrando(m)}
-          />
-
-          <button
-            onClick={() => setVerTodos(true)}
-            className="w-full mt-3 flex items-center justify-center gap-1.5 text-sm font-semibold text-brand-600 dark:text-brand-400 py-2.5 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900 active:scale-[0.99] transition-all"
-          >
-            Ver todos ({metas.length})
-          </button>
-        </div>
-      )}
-
-      <div>
-        {loading ? (
-          <p className="text-gray-500 dark:text-gray-400 text-sm">
-            Cargando...
-          </p>
-        ) : metas.length === 0 ? (
-          <div className="text-center py-14 bg-white dark:bg-gray-900 shadow-sm shadow-gray-200/60 dark:shadow-none border border-gray-100 dark:border-gray-800 rounded-2xl">
-            <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
-              Aún no tienes metas de ahorro
-            </p>
-
-            <button
-              onClick={() => setCreando(true)}
-              className="bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl active:scale-95 transition-all shadow-sm"
-            >
-              + Crear mi primera meta
-            </button>
-          </div>
-        ) : (
-          <div className="hidden sm:grid sm:grid-cols-2 gap-4">
-            {metas.map((m) => (
-              <MetaCard
-                key={m.id}
-                meta={m}
-                onEditar={() => setEditando(m)}
-                onEliminar={() => setBorrando(m)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {verTodos && (
-        <MetasListModal
-          metas={metas}
-          onClose={() => setVerTodos(false)}
-          onEditar={(m) => {
-            setEditando(m)
-            setVerTodos(false)
-          }}
-          onEliminar={(m) => {
-            setBorrando(m)
-            setVerTodos(false)
-          }}
-        />
-      )}
-
-      {creando && (
-        <MetaModal
-          onClose={() => setCreando(false)}
-          onSave={addMeta}
-        />
-      )}
-
-      {editando && (
-        <MetaModal
-          meta={editando}
-          onClose={() => setEditando(null)}
-          onSave={(cambios) => updateMeta(editando.id, cambios)}
-        />
-      )}
-
-      {borrando && (
-        <ConfirmModal
-          title="Eliminar meta"
-          message={`¿Seguro que quieres eliminar la meta "${borrando.nombre}"?`}
-          onConfirm={confirmarBorrado}
-          onCancel={() => setBorrando(null)}
-        />
-      )}
-    </div>
-  )
+import MetaIcon from '../components/MetaIcon'
+const panel='rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-sm'
+const primary='rounded-full bg-[#12634D] text-white px-4 py-2.5 text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50'
+const secondary='rounded-full border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm flex items-center justify-center gap-2 disabled:opacity-50'
+const field='w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-3 text-sm'
+function dias(fecha){return Math.round((Date.parse(fecha+'T00:00:00Z')-Date.parse(getFechaLocal()+'T00:00:00Z'))/86400000)}
+function Aporte({meta,retirar,onClose,onSave}){
+ const [monto,setMonto]=useState(''),[nota,setNota]=useState(''),[fecha,setFecha]=useState(getFechaLocal()),[busy,setBusy]=useState(false),[error,setError]=useState(''),[op]=useState(()=>crypto.randomUUID())
+ async function guardar(e){e.preventDefault();if(busy)return;const n=Number(monto);if(!Number.isFinite(n)||n<=0||(retirar&&n>meta.monto_actual)){setError('Revisa el importe.');return}setBusy(true);try{const r=await onSave(meta.id,retirar?-n:n,nota,fecha,op);if(r.error)throw r.error;onClose()}catch(e){setError(e.message||'No se pudo guardar')}finally{setBusy(false)}}
+ return <ModalOverlayPortal onBack={onClose} backBusy={busy} confirmBack><div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4"><form onSubmit={guardar} role="dialog" aria-modal="true" aria-label="Registrar ahorro" className={`${panel} w-full max-w-md space-y-4`}><div className="flex items-center justify-between"><h2 className="font-bold">{retirar?'Retirar ahorro':'Añadir ahorro'}</h2><button type="button" onClick={onClose} disabled={busy} aria-label="Cerrar"><X size={20}/></button></div><p className="text-sm">{meta.nombre} · Reservado: {formatMoney(meta.monto_actual)}</p><label className="block text-sm">Monto (S/)<input className={field} type="number" min="0.01" step="0.01" max={retirar?meta.monto_actual:undefined} required value={monto} onChange={e=>setMonto(e.target.value)}/></label><label className="block text-sm">Fecha<input type="date" required max={getFechaLocal()} className={field} value={fecha} onChange={e=>setFecha(e.target.value)}/></label><label className="block text-sm">Nota opcional<input className={field} maxLength={250} value={nota} onChange={e=>setNota(e.target.value)}/></label><p className="text-xs text-gray-500">Este registro no mueve dinero en tu banco ni crea un ingreso o gasto.</p>{error&&<p role="alert" className="text-red-500 text-sm">{error}</p>}<button disabled={busy} className={`${primary} w-full`}>{busy?'Guardando…':'Confirmar'}</button></form></div></ModalOverlayPortal>
+}
+function Historial({meta,uid,onClose}){
+ const [rows,setRows]=useState([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[page,setPage]=useState(0),[more,setMore]=useState(false)
+ useEffect(()=>{let active=true;setLoading(true);supabase.from('aportes_metas').select('*').eq('user_id',uid).eq('meta_id',meta.id).order('fecha',{ascending:false}).order('created_at',{ascending:false}).range(page*20,page*20+20).then(({data,error})=>{if(!active)return;setError(error?.message||'');setRows((data||[]).slice(0,20));setMore((data||[]).length>20);setLoading(false)});return()=>{active=false}},[uid,meta.id,page])
+ return <ModalOverlayPortal onBack={onClose}><div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4"><section role="dialog" aria-modal="true" aria-label="Historial de aportes" className={`${panel} w-full max-w-lg max-h-[85dvh] overflow-y-auto space-y-4`}><div className="flex items-center justify-between"><h2 className="font-bold">Historial · {meta.nombre}</h2><button onClick={onClose} aria-label="Cerrar"><X size={20}/></button></div>{loading?<p>Cargando…</p>:error?<p role="alert" className="text-red-500">{error}</p>:rows.length===0?<p className="text-sm text-gray-500">Sin aportaciones registradas.</p>:rows.map(r=><div key={r.id} className="flex items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 py-2"><div><p className="text-sm font-medium">{r.monto>0?'Aportación':'Retiro'}</p><p className="text-xs text-gray-500">{formatFecha(r.fecha)} {r.nota&&'· '+r.nota}</p></div><strong className={r.monto>0?'text-emerald-600':'text-red-500'}>{formatMoney(r.monto)}</strong></div>)}<div className="flex justify-between"><button disabled={!page||loading} onClick={()=>setPage(p=>p-1)} className={secondary}>Anterior</button><button disabled={!more||loading} onClick={()=>setPage(p=>p+1)} className={secondary}>Siguiente</button></div></section></div></ModalOverlayPortal>
+}
+export default function MetasAhorro(){
+ const {user}=useAuth();const {metas,loading,error,addMeta,updateMeta,eliminarMetaVacia,registrarAporte}=useMetas({incluirArchivadas:true});const [tab,setTab]=useState('activas'),[modal,setModal]=useState(null),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[infoAbierta,setInfoAbierta]=useState(false)
+ async function eliminar(){if(busy||!modal?.meta)return;setBusy(true);setErr('');try{const result=await eliminarMetaVacia(modal.meta.id);if(result.error)throw result.error;setModal(null)}catch(e){setErr(e.message||'No se pudo eliminar.')}finally{setBusy(false)}}
+ const completas=m=>Number(m.monto_actual)>=Number(m.monto_objetivo), activas=metas.filter(m=>!m.archivada), total=activas.reduce((s,m)=>s+Number(m.monto_actual),0), archivado=metas.filter(m=>m.archivada).reduce((s,m)=>s+Number(m.monto_actual),0)
+ const visible=metas.filter(m=>tab==='archivadas'?m.archivada:!m.archivada&&(tab==='completadas'?completas(m):!completas(m)))
+ async function archivar(m){if(busy)return;setBusy(true);setErr('');try{const r=await updateMeta(m.id,{archivada:!m.archivada});if(r.error)throw r.error}catch(e){setErr(e.message)}finally{setBusy(false)}}
+ return <div className="space-y-5 text-gray-900 dark:text-gray-100"><header className="gl-themed-hero rounded-[24px] bg-[#12634D] dark:bg-[#153E35] p-5 text-white space-y-3"><div className="flex items-center justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">Mis metas</h1><p className="text-sm text-white/80 mt-1">Cada pequeño ahorro te acerca a algo grande.</p></div><div className="flex items-center gap-2"><button type="button" onClick={()=>setInfoAbierta(v=>!v)} aria-expanded={infoAbierta} aria-controls="info-metas" className="rounded-full bg-white text-[#12634D] p-2.5" aria-label="Información sobre metas"><Info size={20}/></button><NotificacionesBoton/></div></div><div className="grid grid-cols-2 gap-3"><div className="rounded-2xl border border-white/20 bg-white/10 p-4"><p className="text-xs text-white/80">Reservado en metas no archivadas</p><p className="text-2xl sm:text-3xl font-bold mt-2">{loading||error?'—':formatMoney(total)}</p></div><div className="rounded-2xl border border-white/20 bg-white/10 p-4"><p className="text-xs text-white/80">Metas en progreso</p><p className="text-2xl sm:text-3xl font-bold mt-2">{loading||error?'—':activas.filter(m=>!completas(m)).length}</p><p className="text-xs text-white/80 mt-1">{activas.filter(completas).length} completadas</p></div></div>{infoAbierta&&<p id="info-metas" className="rounded-xl bg-white/10 p-3 text-xs leading-relaxed text-white">Las aportaciones son reservas manuales, no saldos bancarios. No se contabilizan como ingresos ni gastos. El progreso antiguo estimado no se convierte automáticamente en dinero reservado.</p>}</header>{archivado>0&&<p className="text-sm text-gray-500">También tienes {formatMoney(archivado)} reservados en metas archivadas.</p>}<div className="flex flex-wrap items-center justify-between gap-3"><div className="flex rounded-xl bg-gray-100 dark:bg-gray-800 p-1 gap-1">{['activas','completadas','archivadas'].map(t=><button key={t} onClick={()=>setTab(t)} aria-pressed={tab===t} className={`px-3 py-2 rounded-lg text-xs capitalize ${tab===t?'bg-white dark:bg-gray-700 font-semibold shadow-sm':'text-gray-500 dark:text-gray-400'}`}>{t}</button>)}</div><button onClick={()=>setModal({tipo:'crear'})} className={primary}><Plus size={16}/>Nueva meta</button></div>{(error||err)&&<p role="alert" className="text-red-500 text-sm">{err||error.message}</p>}{loading?<p className="text-sm text-gray-500">Cargando metas…</p>:!error&&<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{visible.map(m=>{const monto=Number(m.monto_actual), objetivo=Number(m.monto_objetivo), falta=Math.max(0,objetivo-monto), progreso=objetivo>0?Math.min(100,100*monto/objetivo):0, d=m.fecha_objetivo?dias(m.fecha_objetivo):null,c=/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#168563';return <article key={m.id} className={`${panel} space-y-3`}><div className="flex items-center gap-3"><MetaIcon icono={m.icono_ui} color={c}/><div className="min-w-0 flex-1"><h2 className="font-bold break-words">{m.nombre}</h2><div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"><span className={`rounded-full px-2 py-0.5 ${m.prioridad==='alta'?'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300':m.prioridad==='media'?'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300':'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'}`}>Prioridad {m.prioridad}</span><span>{m.fecha_objetivo?formatFecha(m.fecha_objetivo):'Sin fecha límite'}</span></div></div><button aria-label="Editar meta" onClick={()=>setModal({tipo:'editar',meta:m})}><Pencil size={17}/></button></div><p className="text-2xl font-bold" style={{color:completas(m)?'var(--gl-positive)':'var(--gl-ink)'}}>{formatMoney(monto)}</p><p className="text-xs text-gray-500">de {formatMoney(objetivo)}</p><div className="h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"><div className="h-full rounded-full transition-all" style={{width:`${progreso}%`,backgroundColor:completas(m)?'var(--gl-positive)':'var(--gl-accent)'}}/></div><div className="flex justify-between text-xs"><span>{progreso.toFixed(0)}% completado</span><span>{formatMoney(falta)} por ahorrar</span></div>{completas(m)?<p className="flex items-center gap-2 text-sm text-emerald-600"><CheckCircle2 size={18}/>¡Choca esa aleta! Meta alcanzada.</p>:d!==null&&<div className="rounded-xl bg-gray-50 dark:bg-gray-800 p-3 text-xs space-y-1">{d>0?<><p>Para llegar a tiempo, reserva aproximadamente:</p><p>{formatMoney(falta/d)} al día · {formatMoney(falta*7/d)} por semana</p><p>{formatMoney(falta*30/d)} por 30 días</p></>:<p>{d===0?'La meta vence hoy.':'La fecha objetivo ya pasó.'}</p>}</div>}<div className="flex flex-wrap gap-2">{!m.archivada&&<><button className={`${primary} flex-1`} onClick={()=>setModal({tipo:'aporte',meta:m})}><Plus size={15}/>Añadir ahorro</button><button className={secondary} disabled={monto<=0} onClick={()=>setModal({tipo:'retiro',meta:m})}><Minus size={15}/>Retirar</button></>}<button className={secondary} onClick={()=>setModal({tipo:'historial',meta:m})}><History size={15}/>Historial</button><button className={secondary} disabled={busy} onClick={()=>archivar(m)}>{m.archivada?<RotateCcw size={15}/>:<Archive size={15}/>} {m.archivada?'Restaurar':'Archivar'}</button><button type="button" className={secondary+' gl-expense'} disabled={busy} aria-label={`Eliminar meta ${m.nombre}`} onClick={()=>{setErr('');setModal({tipo:'eliminar',meta:m})}}><Trash2 size={15}/>Eliminar</button></div></article>})}{tab==='activas'&&<button onClick={()=>setModal({tipo:'crear'})} className="self-start min-h-32 p-5 rounded-2xl border border-dashed border-emerald-600/40 flex flex-col items-center justify-center gap-2 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition-colors"><Target size={30}/><span className="font-semibold">Nueva meta</span><span className="text-xs text-gray-500">Empieza a ahorrar para algo importante.</span></button>}{tab!=='activas'&&!visible.length&&<p className="text-sm text-gray-500">No tienes metas en esta sección.</p>}</div>}{modal&&['crear','editar'].includes(modal.tipo)&&<MetaModal meta={modal.meta} onClose={()=>setModal(null)} onSave={v=>modal.meta?updateMeta(modal.meta.id,v):addMeta(v)}/>}{modal&&['aporte','retiro'].includes(modal.tipo)&&<Aporte meta={modal.meta} retirar={modal.tipo==='retiro'} onClose={()=>setModal(null)} onSave={registrarAporte}/>}{modal?.tipo==='eliminar'&&<ModalOverlayPortal onBack={()=>setModal(null)} backBusy={busy}><div className="fixed inset-0 grid place-items-center bg-black/50 p-4"><section role="dialog" aria-modal="true" aria-label="Eliminar meta" className="gl-movement-actions space-y-4"><h2 className="text-lg font-bold">¿Eliminar {modal.meta.nombre}?</h2><p className="text-sm text-gray-500">Solo se pueden eliminar metas sin ahorro ni historial de aportes. Para las demás, usa Archivar. Esta acción no modifica tus movimientos bancarios.</p>{err&&<p role="alert" className="gl-expense text-sm">{err}</p>}<div className="flex flex-wrap justify-end gap-2"><button className={secondary} disabled={busy} onClick={()=>{setModal(null);setErr('')}}>Cancelar</button><button className={secondary+' gl-expense'} disabled={busy||Number(modal.meta.monto_actual)!==0} onClick={eliminar}>{busy?'Eliminando…':'Eliminar definitivamente'}</button></div></section></div></ModalOverlayPortal>}{modal?.tipo==='historial'&&<Historial meta={modal.meta} uid={user.id} onClose={()=>setModal(null)}/>}</div>
 }

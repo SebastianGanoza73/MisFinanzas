@@ -1,99 +1,12 @@
-import { useState } from 'react'
-
-export default function MetaModal({ meta, onClose, onSave }) {
-  const esEdicion = Boolean(meta)
-  const [nombre, setNombre] = useState(meta?.nombre ?? '')
-  const [montoObjetivo, setMontoObjetivo] = useState(meta?.monto_objetivo?.toString() ?? '')
-  const [prioridad, setPrioridad] = useState(meta?.prioridad ?? 'media')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    const { error } = await onSave({
-      nombre,
-      monto_objetivo: parseFloat(montoObjetivo),
-      prioridad,
-    })
-
-    setLoading(false)
-    if (error) {
-      setError(error.message)
-    } else {
-      onClose()
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 px-4 animate-fade-in">
-      <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl shadow-black/10 p-7 sm:p-8 animate-scale-in">
-        <h2 className="text-2xl font-bold mb-6 text-gray-900 dark:text-gray-100">
-          {esEdicion ? 'Editar meta' : 'Nueva meta'}
-        </h2>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nombre</span>
-            <input
-              type="text"
-              placeholder="Ej. Viaje a Cusco"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              required
-              autoFocus
-              className="px-4 py-3.5 rounded-xl text-base border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Monto objetivo</span>
-            <input
-              type="number"
-              step="0.01"
-              placeholder="S/ 0.00"
-              value={montoObjetivo}
-              onChange={(e) => setMontoObjetivo(e.target.value)}
-              required
-              className="px-4 py-3.5 rounded-xl text-lg font-semibold border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Prioridad</span>
-            <select
-              value={prioridad}
-              onChange={(e) => setPrioridad(e.target.value)}
-              className="px-4 py-3.5 rounded-xl text-base font-medium border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
-            >
-              <option value="alta">Prioridad alta</option>
-              <option value="media">Prioridad media</option>
-              <option value="baja">Prioridad baja</option>
-            </select>
-          </label>
-
-          {error && <p className="text-red-500 dark:text-red-400 text-sm font-semibold">{error}</p>}
-
-          <div className="flex gap-2.5 mt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-3.5 rounded-xl text-base font-semibold border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition-all"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 py-3.5 rounded-xl text-base font-semibold text-white bg-brand-600 hover:bg-brand-700 active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100 shadow-sm"
-            >
-              {loading ? 'Guardando...' : esEdicion ? 'Guardar cambios' : 'Crear meta'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  )
+import {GlacioField} from './GlacioSelect'
+import ModalOverlayPortal from './ModalOverlayPortal'
+import {useState} from 'react'
+import {X,Search} from 'lucide-react'
+import {fluent,normalizar} from './fluentCategorias'
+import MetaIcon from './MetaIcon'
+export default function MetaModal({meta,onClose,onSave}){
+ const [form,setForm]=useState({nombre:meta?.nombre||'',monto_objetivo:meta?.monto_objetivo||'',prioridad:meta?.prioridad||'media',fecha_objetivo:meta?.fecha_objetivo||'',icono_ui:meta?.icono_ui||'savings',color:meta?.color||'#168563'}),[q,setQ]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const set=(k,v)=>setForm(f=>({...f,[k]:v}));const field='w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2.5 text-sm'
+ async function save(e){e.preventDefault();if(busy)return;const monto=Number(form.monto_objetivo);if(!form.nombre.trim()||!Number.isFinite(monto)||monto<=0){setError('Introduce un nombre y un monto positivo.');return}setBusy(true);try{const r=await onSave({...form,nombre:form.nombre.trim(),monto_objetivo:monto,fecha_objetivo:form.fecha_objetivo||null});if(r.error)throw r.error;onClose()}catch(e){setError(e.message||'No se pudo guardar')}finally{setBusy(false)}}
+ return <ModalOverlayPortal onBack={onClose} backBusy={busy} confirmBack><div className="fixed inset-0 z-[70] grid place-items-center bg-black/50 p-4" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}}><form onSubmit={save} role="dialog" aria-modal="true" aria-label="Meta de ahorro" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-gray-900 p-5 space-y-4 text-gray-900 dark:text-gray-100"><div className="flex items-center gap-3"><MetaIcon icono={form.icono_ui} color={form.color}/><h2 className="flex-1 text-lg font-bold">{meta?'Editar meta':'Nueva meta'}</h2><button type="button" disabled={busy} onClick={onClose} aria-label="Cerrar"><X size={20}/></button></div><label className="block text-sm font-medium">Nombre<input required maxLength={60} className={field} value={form.nombre} onChange={e=>set('nombre',e.target.value)} placeholder="Ej. Nueva laptop"/></label><label className="block text-sm font-medium">Monto objetivo (S/)<input required type="number" min="0.01" step="0.01" className={field} value={form.monto_objetivo} onChange={e=>set('monto_objetivo',e.target.value)}/></label><div className="grid grid-cols-2 gap-3"><label className="text-sm">Fecha opcional<input type="date" className={field} value={form.fecha_objetivo} onChange={e=>set('fecha_objetivo',e.target.value)}/></label><label className="text-sm">Prioridad<GlacioField className={field} value={form.prioridad} onChange={e=>set('prioridad',e.target.value)}>{['alta','media','baja'].map(x=><option key={x}>{x}</option>)}</GlacioField></label></div><div className="rounded-2xl border border-gray-200 dark:border-gray-700 p-3"><div className="flex items-center gap-2"><Search size={16}/><input className={field} placeholder="Buscar iconos" value={q} onChange={e=>setQ(e.target.value)}/></div><div className="grid grid-cols-6 gap-1 max-h-40 overflow-y-auto mt-2">{Object.entries(fluent).filter(([k,v])=>normalizar(v.nombre+' '+k).includes(normalizar(q))).map(([k,v])=><button key={k} type="button" title={v.nombre} aria-label={v.nombre} aria-pressed={form.icono_ui===k} onClick={()=>{set('icono_ui',k);set('color',v.color)}} className={`rounded-xl p-1 ${form.icono_ui===k?'ring-2 ring-inset ring-emerald-600':''}`}><MetaIcon icono={k} color={v.color} size={36}/></button>)}</div><label className="mt-3 flex items-center gap-3 text-sm">Color personalizado<input type="color" value={form.color} onChange={e=>set('color',e.target.value)}/></label></div>{error&&<p role="alert" className="text-red-500 text-sm">{error}</p>}<button disabled={busy} className="w-full rounded-full bg-[#12634D] py-3 text-sm font-semibold text-white disabled:opacity-50">{busy?'Guardando…':'Guardar meta'}</button></form></div></ModalOverlayPortal>
 }
