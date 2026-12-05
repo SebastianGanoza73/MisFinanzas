@@ -1,6 +1,7 @@
 import GlacioSelect,{accountOption} from './GlacioSelect'
 import CategorySelect from './CategorySelect'
 import {useSessionAccess} from './SessionGate'
+import {useVisibleMotion} from '../hooks/useVisibleMotion'
 import { useEffect, useRef, useState } from 'react'
 import { X,CheckCircle2 } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
@@ -18,6 +19,7 @@ function formatReviewDate(value){
   return Number.isNaN(date.getTime())?day:date.toLocaleDateString('es-PE',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
 }
 export default function PipoNotificationReview() {
+  const motionAllowed=useVisibleMotion()
   const { user, loading, necesitaPassword } = useAuth()
   const {locked,canAccess}=useSessionAccess()
   const owner = user?.id
@@ -102,7 +104,7 @@ export default function PipoNotificationReview() {
   return <dialog ref={dialog} className="mf-pipo-review" onCancel={e=>{e.preventDefault();if(!busy)setAction(null)}}>
     <div className="mf-pipo-review-inner"><header><div><small>PIPO{row?.origen ? ` · ${row.origen}` : ""}</small><h2>{reject?`Rechazar ${movementLabel}`:quick?(row?.tipo==='ingreso'?'¡Recibiste dinero!':row?.tipo==='egreso'?'Gasto detectado':'Movimiento detectado'):`Revisar ${movementLabel}`}</h2></div><button type="button" className="mf-pipo-review-close" aria-label="Cerrar" disabled={busy} onClick={()=>setAction(null)}><X size={19}/></button></header>
     {row&&<div className={`mf-pipo-review-amount ${row.tipo==='egreso'?'mf-pipo-expense':''}`}>{row.tipo==='egreso'?'−':'+'} S/ {Number(row.monto).toFixed(2)}<small>{formatReviewDate(row.fecha)} · {row.estado==='pendiente'?'Por aprobar':row.estado==='aceptada'?'Aceptado':row.estado==='rechazada'?'Rechazado':row.estado}</small></div>}
-    {!row&&!error&&<div className="mf-pipo-review-loading" role="status"><picture><source media="(prefers-reduced-motion: reduce)" srcSet="/glacio/pipo/animations/pipo-thinking-poster.webp"/><img src="/glacio/pipo/animations/pipo-thinking.webp" alt=""/></picture><span>{message||'Buscando tu movimiento…'}</span></div>}{row&&message&&<p role="status" className="mf-pipo-review-result">{row.estado==='aceptada'&&<CheckCircle2 size={21}/>} {message}</p>}{error&&<p role="alert">{error} <button type="button" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Reintentar consulta</button></p>}
+    {!row&&!error&&<div className="mf-pipo-review-loading" role="status"><picture><source media="(prefers-reduced-motion: reduce)" srcSet="/glacio/pipo/animations/pipo-thinking-poster.webp"/><img src={motionAllowed?"/glacio/pipo/animations/pipo-thinking.webp":"/glacio/pipo/animations/pipo-thinking-poster.webp"} alt=""/></picture><span>{message||'Buscando tu movimiento…'}</span></div>}{row&&message&&<p role="status" className="mf-pipo-review-result">{row.estado==='aceptada'&&<CheckCircle2 size={21}/>} {message}</p>}{error&&<p role="alert">{error} <button type="button" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Reintentar consulta</button></p>}
     {pending&&ready&&(reject?<><p>¿Descartar este {movementLabel}? No modificará tu saldo.</p><button className="mf-pipo-reject" disabled={busy} onClick={()=>resolve(false)}>Confirmar rechazo</button><button disabled={busy} onClick={()=>setView('quick')}>Regresar a opciones</button></>:quick?<><div className="mf-pipo-quick-details"><div><span>Cuenta</span><strong>{canQuick?accountName:'Por seleccionar'}</strong></div><div><span>Categoría</span><strong>{canQuick?catName:'Por seleccionar'}</strong></div></div><button className="mf-pipo-accept" disabled={busy} onClick={()=>canQuick?resolve(true,{row,cat:rule.category,account:rule.account,amount:String(row.monto),merchant:row.comercio}):setView('edit')}>{busy?'Procesando…':`Aceptar ${movementLabel}`}</button><div className="mf-pipo-review-options"><button disabled={busy} onClick={()=>setView('edit')}>Revisar movimiento</button><button className="mf-pipo-quick-reject" disabled={busy} onClick={()=>setView('reject')}>Rechazar</button></div></>:<>
       {action.choice==='accept'&&<p>Comprueba la categoría y cuenta antes de aceptar. Puedes configurar la aprobación rápida en Automatización.</p>}
       <label>Comercio<input value={merchant} maxLength={120} onChange={e=>setMerchant(e.target.value)}/></label><label>Importe (S/)<input type="number" min="0.01" step="0.01" max="999999999999.99" value={amount} onChange={e=>setAmount(e.target.value)}/></label>

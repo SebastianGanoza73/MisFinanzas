@@ -8,7 +8,7 @@ import {ArrowDownLeft,ArrowUpRight,Settings,ChevronLeft,ChevronRight,CalendarDay
 import {useAuth} from '../context/AuthContext'
 import {supabase} from '../lib/supabase'
 import {formatMoney,getFechaLocal} from '../lib/formatters'
-import {useAvisos} from '../hooks/useAvisos'
+import {useAvisoTotal} from '../hooks/useAvisos'
 import MovimientoModal from '../components/MovimientoModal'
 import AvisosExpress from './AvisosExpress'
 import Ajustes from './Ajustes'
@@ -16,7 +16,7 @@ import CalendarioExpress from '../components/CalendarioExpress'
 import './express-v2.css'
 
 export default function ModoLite(){
- const {user}=useAuth(), {pathname}=useLocation(), {total}=useAvisos()
+ const {user}=useAuth(), {pathname}=useLocation(), {total}=useAvisoTotal()
  const [calendarOpen,setCalendarOpen]=useState(false)
  const [fecha,setFecha]=useState(()=>getFechaLocal()),[rows,setRows]=useState([]),[summary,setSummary]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[modal,setModal]=useState(null),[page,setPage]=useState(0),[more,setMore]=useState(false)
  const uid=user?.id, mes=fecha.slice(0,7)+'-01', next=new Date(Number(fecha.slice(0,4)),Number(fecha.slice(5,7)),1), fin=getFechaLocal(next)

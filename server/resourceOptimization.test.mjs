@@ -1,0 +1,7 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
+test('intro mascot is bounded and retains reduced motion poster',()=>{const s=read('src/components/PipoPanel.jsx');assert.match(s,/stage==='still'\)return/);assert.match(s,/stage==='welcome'\?'idle':'still'/);assert.match(s,/motionAllowed&&stage!=='still'/);assert.match(s,/<IntroMascot motionAllowed=\{motionAllowed\}/);assert.match(s,/prefers-reduced-motion: reduce/);assert.doesNotMatch(s,/setWelcome/);})
+test('all reply mascots and thinking pictures use foreground motion preference',()=>{const s=read('src/components/PipoPanel.jsx');assert.match(s,/moving&&motionAllowed/);for(const m of s.matchAll(/<ReplyMascot[^>]+>/g))assert.match(m[0],/motionAllowed=\{motionAllowed\}/);assert.match(s,/loading=\{play\?"eager":"lazy"\}/);for(const f of ['PipoPanel.jsx','PipoNotificationReview.jsx'])assert.match(read('src/components/'+f),/motionAllowed\?"\/glacio\/pipo\/animations\/pipo-thinking\.webp":"\/glacio\/pipo\/animations\/pipo-thinking-poster\.webp"/);})
+test('visibility and accessibility subscription is cleaned up',()=>{const s=read('src/hooks/useVisibleMotion.js');assert.match(s,/!document.hidden/);assert.match(s,/prefers-reduced-motion: reduce/);assert.match(s,/addEventListener\('visibilitychange',notify\)/);assert.match(s,/removeEventListener\('visibilitychange',notify\)/);assert.match(s,/removeEventListener\('change',notify\)/);assert.match(s,/useSyncExternalStore/);})
