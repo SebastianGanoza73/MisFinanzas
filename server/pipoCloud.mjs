@@ -47,7 +47,15 @@ export function createPipoCloud({supabaseUrl,anonKey,allowedOrigins=[],fetchImpl
    if(!take(user.id))return fail(429,'Demasiadas consultas. Inténtalo en un minuto.')
    const messages=body.messages,question=messages.at(-1).content
    if(isGeminiDemo(question))return success(await demo())
-   const greeting=greetingFor(question,'');if(greeting)return success(greeting,{wave:true})
+   if(greetingFor(question,'')){
+    let name=user.user_metadata?.full_name||''
+    try{
+     const profileUrl=new URL(database+'/rest/v1/profiles');profileUrl.searchParams.set('select','display_name');profileUrl.searchParams.set('user_id','eq.'+user.id);profileUrl.searchParams.set('limit','1')
+     const profileResponse=await safeFetch(profileUrl.toString(),{headers:{apikey:anonKey,Authorization:authorization}})
+     if(profileResponse.ok){const profiles=await profileResponse.json();if(Array.isArray(profiles)&&typeof profiles[0]?.display_name==='string'&&profiles[0].display_name.trim())name=profiles[0].display_name}
+    }catch{/* A greeting still works when the profile is temporarily unavailable. */}
+    return success(greetingFor(question,name),{wave:true})
+   }
    const capabilities=capabilitiesAnswer(question);if(capabilities)return success(capabilities)
    if(unsupportedAction(question))return success('No he guardado ningún cambio. Indícame el movimiento o registro que quieres preparar y sus datos. No realizo operaciones bancarias.')
    const query=resolveFinanceQuery(messages)

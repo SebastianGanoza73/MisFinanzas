@@ -19,6 +19,7 @@ import {useSessionAccess} from './SessionGate'
 import {supabase} from '../lib/supabase'
 import {Capacitor} from '@capacitor/core'
 import {pipoEndpoint,PIPO_CLOUD_BUILD} from '../lib/pipoCloud.mjs'
+import {greetingFor} from '../lib/pipoGreeting.mjs'
 import {openHistory,olderHistory,saveTurn,resetHistory,flattenTurns} from '../lib/pipoHistory'
 import './pipo-chat.css'
 import './pipo-smart.css'
@@ -119,6 +120,8 @@ function Chat({onClose,owner,enabled,initialDraft,autoSend}){
    const {data:{session}}=await supabase.auth.getSession();if(session?.user?.id!==owner||ctrl.signal.aborted)throw Error('Sesión no disponible.')
    const {data:profile}=await supabase.from('profiles').select('display_name').eq('user_id',owner).maybeSingle()
    const displayName=profile?.display_name||session.user.user_metadata?.full_name||''
+   const directGreeting=greetingFor(content,displayName)
+   if(directGreeting){answer=directGreeting;done=true;setWave(true);setPartial(answer)}else{
    if(!endpoint)throw Error('Puedo preparar registros desde este chat. Las consultas financieras requieren configurar el servidor de Glacio.')
    const response=await fetch(endpoint,{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({messages:next,displayName}),signal:ctrl.signal})
    if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.error||'PIPO no está disponible.')}
@@ -129,6 +132,7 @@ function Chat({onClose,owner,enabled,initialDraft,autoSend}){
    function consume(line){if(!line.trim())return;const item=JSON.parse(line);if(item.error)throw Error(item.error);if(item.structured){ctrl.structured=true;setPartial('')}if(typeof item.text==='string'){answer+=item.text;if(item.wave)setWave(true)}if(item.done){done=true;truncated=item.truncated}}
    try{while(true){const {value,done:end}=await reader.read();if(end)break;pending+=decoder.decode(value,{stream:true});let i;while((i=pending.indexOf('\n'))!==-1){consume(pending.slice(0,i));pending=pending.slice(i+1)}}pending+=decoder.decode();consume(pending)}finally{clearInterval(timer);reader.releaseLock()}
    while(!ctrl.structured&&shown<Array.from(answer).length&&!ctrl.signal.aborted){reveal();await new Promise(r=>setTimeout(r,12))}
+   }
    if(!done||!answer.trim())throw Error('La respuesta no se completó.')
    if(!ctrl.signal.aborted){const request=crypto.randomUUID();ctrl.saving=true;let r;try{r=await saveTurn(revision,request,content,answer)}catch{flight.current=null;await refresh();throw Error('No se confirmó el guardado. Revisa el historial antes de reenviar.')}if(!alive.current)return;const at=new Date().toISOString();setRevision(r);setOldest(v=>v??r);setLatestReply(messages.length+1);setMessages([...messages,{role:'user',content,created_at:at},{role:'assistant',content:answer,created_at:at}]);if(truncated)setError('La respuesta alcanzó el límite de longitud.')}
   }catch(err){if(!ctrl.signal.aborted)setDraft(old=>old||content);setError(ctrl.signal.aborted?'Respuesta cancelada.':err.message||'No se pudo conectar con PIPO.')}

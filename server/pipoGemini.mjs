@@ -1,5 +1,5 @@
 // Preview-only smoke test. Never pass user messages, IDs, tokens or financial records.
-export const GEMINI_DEMO_PROMPT='Responde en español, en una sola frase breve, como un pingüino amistoso llamado PIPO. Saluda a un usuario ficticio y di que puede organizar sus gastos. No menciones cifras ni datos personales.'
+export const GEMINI_DEMO_PROMPT='Responde en español, en una sola frase breve, como un pingüino amistoso llamado PIPO. Usa el saludo característico «¡Choca esa aleta! ¿En qué puedo ayudarte hoy?» con un usuario ficticio sin nombre. No menciones cifras ni datos personales.'
 export const isGeminiDemo=text=>/^probar gemini[.!]?$/i.test(String(text).trim())
 export function createGeminiDemo({apiKey,preview=false,model='gemini-3.1-flash-lite',fetchImpl=fetch,clock=Date.now}={}){
  let nextAt=0
