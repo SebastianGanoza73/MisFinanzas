@@ -19,13 +19,14 @@ import {useAuth} from '../context/AuthContext'
 import {useSessionAccess} from './SessionGate'
 import {supabase} from '../lib/supabase'
 import {Capacitor} from '@capacitor/core'
-import {pipoEndpoint,PIPO_CLOUD_BUILD,requestPipo,GLACIO_PRODUCTION_URL} from '../lib/pipoCloud.mjs'
+import {pipoEndpoint,PIPO_CLOUD_BUILD,requestPipo,GLACIO_PRODUCTION_URL,preparePipoCloudMessages} from '../lib/pipoCloud.mjs'
 import {greetingFor,currentDisplayName} from '../lib/pipoGreeting.mjs'
 import {openHistory,olderHistory,saveTurn,resetHistory,flattenTurns} from '../lib/pipoHistory'
-import './pipo-chat.css'
-import './pipo-smart.css'
-import './glacio-brand.css'
-export function PipoAvatar(){return <img src="/glacio/pipo/avatars/pipo-avatar.webp" alt="" aria-hidden="true" className="mf-pipo-avatar"/>}
+
+
+
+import {PipoAvatar} from './PipoAvatar'
+export {PipoAvatar} from './PipoAvatar'
 const native=Capacitor.isNativePlatform()
 const local=import.meta.env.DEV&&!native&&['localhost','127.0.0.1'].includes(window.location.hostname)
 const endpoint=pipoEndpoint({native,configured:import.meta.env.VITE_PIPO_API_URL||GLACIO_PRODUCTION_URL})
@@ -122,7 +123,23 @@ function Chat({onClose,owner,enabled,initialDraft,autoSend}){
   const proposed=parseAction(content)||contextualBudgetAction(content,messages);if(proposed){setAction({...proposed,id:crypto.randomUUID(),question:content,replacedReminder});if(!replacedReminder)setActionNotice('');setDraft('');setError('');return}
   const incomplete=pendingReminder(content,limaToday());if(incomplete){await saveClarificationTurn(content,(replacedReminder?'Descarté el recordatorio anterior. ':'')+'¡Claro! ¿Para qué día quieres el recordatorio?',{request:incomplete,amount:null});return}
   const ctrl=new AbortController();ctrl.question=content;flight.current=ctrl;setBusy(true);setWave(false);setError('');setPartial('');setDraft('');setPhrase(0);setActionNotice('');focusComposer()
-  let history=messages.slice(-8).map(({role,content})=>({role,content:cleanContext(content).slice(0,2000)}));while(history.reduce((n,m)=>n+m.content.length,content.length)>6000&&history.length)history=history.slice(2)
+  let history=messages.slice(-8).map(({role,content})=>({
+   role,
+   content:cleanContext(content).slice(0,2000)
+  }))
+
+  // Keep full context only for the local development engine.
+  // PIPO Cloud does not need previous assistant answers.
+  if(!local){
+   history=preparePipoCloudMessages(history)
+  }
+
+  while(
+   history.reduce((n,m)=>n+m.content.length,content.length)>6000
+   &&history.length
+  ){
+   history=history.slice(2)
+  }
   const next=[...history,{role:'user',content}];let answer='',done=false,truncated=false
   try{
    const {data:{session}}=await supabase.auth.getSession();if(session?.user?.id!==owner||ctrl.signal.aborted)throw Error('Sesión no disponible.')

@@ -11,6 +11,18 @@ export function pipoEndpoint({native=false,configured}={}) {
  }catch{return null}
 }
 
+// Cloud financial queries only need previous user questions.
+// Preserve the alternating message protocol without resending
+// financial answers, receipts or other assistant-generated data.
+export function preparePipoCloudMessages(messages){
+ return messages.map(message=>({
+  role:message.role,
+  content:message.role==='assistant'
+   ?'[Respuesta anterior omitida]'
+   :message.content
+ }))
+}
+
 export async function requestPipo(endpoint,options,fetchImpl=fetch){
  let response
  try{response=await fetchImpl(endpoint,{...options,redirect:'error',cache:'no-store'})}

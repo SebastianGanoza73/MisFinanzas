@@ -1,4 +1,4 @@
-import {PipoAvatar} from './PipoPanel'
+import {PipoAvatar} from './PipoAvatar'
 import { NavLink, useLocation } from 'react-router-dom'
 import { House, Wallet, CreditCard, Tags, BellRing, ArrowLeftRight, Target, ChartPie, ChartNoAxesColumnIncreasing, Download, Settings } from 'lucide-react'
 

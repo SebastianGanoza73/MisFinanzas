@@ -21,11 +21,11 @@ test('casual replies and ambiguous requests do not pretend to save or consult',(
  assert.equal(conversationalReply('Paga mi tarjeta'),null);assert.match(clarificationReply('Sí'),/exactamente/)
 })
 test('ordinary conversation and unknown private text never reach Gemini',async()=>{
- const calls=[];const h=createPipoCloud({supabaseUrl:'https://db.example',anonKey:'fake',geminiKey:'fake',geminiPreview:true,fetchImpl:async(url)=>{calls.push(url);assert.equal(url,'https://db.example/auth/v1/user');return Response.json({id:'12345678-1234-1234-1234-123456789abc'})}})
+ const calls=[];const h=createPipoCloud({supabaseUrl:'https://db.example',anonKey:'sb_publishable_glacio_test_only',geminiKey:'fake',geminiPreview:true,fetchImpl:async(url)=>{calls.push(url);if(url==='https://db.example/rest/v1/rpc/pipo_consultar_cuota_v5')return Response.json(true);assert.equal(url,'https://db.example/auth/v1/user');return Response.json({id:'12345678-1234-1234-1234-123456789abc'})}})
  for(const content of ['Gracias','Cómo puedo ahorrar','Mi código privado es 123456','Paga mi tarjeta']){
   const response=await h(new Request('https://app.example/api/pipo/chat',{method:'POST',headers:{Origin:'https://localhost',Authorization:'Bearer fake.token','Content-Type':'application/json'},body:JSON.stringify({messages:[user(content)]})}));assert.equal(response.status,200);assert.equal(response.headers.get('x-glacio-pipo-build'),PIPO_CLOUD_BUILD)
  }
- assert.equal(calls.length,4)
+ assert.equal(calls.length,8)
 })
 test('client refuses redirects and incompatible server responses',async()=>{
  let seen;const opts={method:'POST',signal:new AbortController().signal}

@@ -51,9 +51,48 @@ export function capabilitiesAnswer(text){
  if(!/^(y )?(que (es lo que )?puedes hacer( por mi)?|quien eres y que puedes hacer|como me puedes ayudar|en que me puedes ayudar)$/.test(q))return null
  return 'Soy PIPO, tu asistente financiero de Glacio. Puedo consultar tus ingresos, gastos, categorías, cuentas, tarjetas, presupuestos y metas registrados en la app. También puedo ayudarte a planificar tus ahorros y hacer cálculos con los datos que me compartas.\n\nTambién puedo preparar nuevos gastos, ingresos, cuentas, tarjetas, metas y presupuestos mensuales para que los revises y confirmes. También puedo preparar el archivo de cuentas y la actualización de presupuestos manuales con tu confirmación. No puedo hacer transferencias ni ver saldos bancarios en tiempo real.'
 }
-const cents=v=>{const n=Number(v);if(v==null||!Number.isFinite(n)||!Number.isSafeInteger(Math.round(n*100)))throw Error('Importe invalido');return Math.round(n*100)}
+// Convert decimal amounts to integer cents without silent rounding.
+const cents=value=>{
+ if(typeof value!=='number'&&typeof value!=='string'){
+  throw Error('Importe invalido')
+ }
+
+ if(typeof value==='number'&&!Number.isFinite(value)){
+  throw Error('Importe invalido')
+ }
+
+ const text=String(value)
+
+ if(!/^\d{1,16}(?:\.\d{1,2})?$/.test(text)){
+  throw Error('Importe invalido')
+ }
+
+ const [whole,fraction='']=text.split('.')
+
+ const amount=
+  BigInt(whole)*100n+
+  BigInt(fraction.padEnd(2,'0'))
+
+ if(amount>BigInt(Number.MAX_SAFE_INTEGER)){
+  throw Error('Importe excesivo')
+ }
+
+ return Number(amount)
+}
 const sum=rows=>rows.reduce((s,r)=>{const n=s+cents(r.monto);if(!Number.isSafeInteger(n))throw Error('Importe excesivo');return n},0)
-const money=n=>'S/ '+(n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+const money=n=>{
+ if(!Number.isSafeInteger(n)){
+  throw Error('Importe excesivo')
+ }
+
+ const absolute=BigInt(Math.abs(n))
+ const whole=absolute/100n
+ const fraction=String(absolute%100n).padStart(2,'0')
+
+ return 'S/ '+(n<0?'-':'')
+  +whole.toLocaleString('en-US')
+  +'.'+fraction
+}
 const name=s=>String(s??'Sin nombre').replace(/[\r\n*`_<>\[\]]/g,' ').slice(0,90)
 export function monthRange(text,now=new Date()){
  const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);const get=t=>Number(p.find(x=>x.type===t).value);const y=get('year'),m=get('month');const prev=normalize(text).includes('mes pasado');const d=new Date(Date.UTC(y,m-1-(prev?1:0),1));const start=d.toISOString().slice(0,10);d.setUTCMonth(d.getUTCMonth()+1);return {start,end:d.toISOString().slice(0,10),today:`${y}-${String(m).padStart(2,'0')}-${String(get('day')).padStart(2,'0')}`}
@@ -97,7 +136,25 @@ export async function financialAnswer({intent,text,goalChoice,planText,conversat
   if(!weeks)return `Te faltan ${money(g.remaining)} para ${g.name}. Como no hay un plazo futuro definido, en 10 semanas serían ${money(Math.ceil(g.remaining/10))} por semana; en 52 semanas, ${money(Math.ceil(g.remaining/52))}. ¿En cuántas semanas quieres lograrlo?`;
   return `Para completar ${g.name} en ${weeks} semanas, reserva aproximadamente ${money(Math.ceil(g.remaining/weeks))} por semana. Es una estimación sobre tus ahorros registrados, no una transferencia.`
  }
- const moves=await rows('movimientos','id,tipo,monto,fecha,categoria_id',{fecha:`gte.${period.start}`});const expenses=moves.filter(m=>m.tipo==='egreso'),income=sum(moves.filter(m=>m.tipo==='ingreso')),spent=sum(expenses)
+ const moves=await rows(
+  'movimientos',
+  'id,tipo,monto,fecha,categoria_id',
+  {fecha:`gte.${period.start}`}
+ )
+
+ // Never silently ignore invalid financial records.
+ for(const movement of moves){
+  if(!movement||
+   !['ingreso','egreso'].includes(movement.tipo)||
+   cents(movement.monto)<=0
+  ){
+   throw Error('Movimiento invalido')
+  }
+ }
+
+ const expenses=moves.filter(m=>m.tipo==='egreso')
+ const income=sum(moves.filter(m=>m.tipo==='ingreso'))
+ const spent=sum(expenses)
  if(['budget','budgetForecast','categoryBudget'].includes(intent)){
   const filters={periodo:`eq.${period.start}`};const [cfg,manual,limits,cats]=await Promise.all([rows('presupuestos_config','dinamico',filters),rows('presupuestos_mensuales','monto',filters),rows('presupuestos_categorias','categoria_id,monto',filters),rows('categorias','id,nombre,parent_id',{tipo:'eq.egreso'})]);const ids=new Set(limits.map(x=>String(x.categoria_id)));const map=new Map(cats.map(x=>[String(x.id),x]));const budget=cfg[0]?.dinamico?(limits.length?sum(limits.filter(x=>!ids.has(String(map.get(String(x.categoria_id))?.parent_id)))):null):manual.length?cents(manual[0].monto):null
   if(intent==='categoryBudget'){

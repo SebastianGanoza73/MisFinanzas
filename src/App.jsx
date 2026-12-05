@@ -13,13 +13,20 @@ import CrearPassword from './pages/CrearPassword'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import Inicio from './pages/Inicio'
-import PipoPanel from './components/PipoPanel'
+import './components/pipo-chat.css'
+import './components/pipo-smart.css'
+import './components/glacio-brand.css'
 import {RadarPage} from './components/PipoProactive'
-import MiDinero from './pages/MiDinero'
-import Recordatorios from './pages/Recordatorios'
-import Historial from './pages/Historial'
+
+
+
 import ModoLite from './pages/ModoLite'
-import Ajustes from './pages/Ajustes'
+
+const PipoPanel = lazy(() => import('./components/PipoPanel'))
+const MiDinero = lazy(() => import('./pages/MiDinero'))
+const Recordatorios = lazy(() => import('./pages/Recordatorios'))
+const Historial = lazy(() => import('./pages/Historial'))
+const Ajustes = lazy(() => import('./pages/Ajustes'))
 const Cuentas = lazy(() => import('./pages/Cuentas'))
 const Categorias = lazy(() => import('./pages/Categorias'))
 const Presupuestos = lazy(() => import('./pages/Presupuestos'))
@@ -32,4 +39,4 @@ function LoadingScreen(){return <div className="min-h-screen grid place-items-ce
 function ProtectedRoute({children}){const {user,loading}=useAuth();if(loading)return <LoadingScreen/>;if(!user)return <Navigate to="/login" replace/>;return children}
 function AuthenticatedRoute({children}){const {user,loading}=useAuth();if(loading)return <LoadingScreen/>;if(!user)return <Navigate to="/login" replace/>;return children}
 function AppShell(){const {mode}=useMode();const {pathname}=useLocation();if(mode==='lite'){return <ModoLite/>}return <MainLayout><Suspense fallback={<RouteLoading/>}><Routes><Route path="/" element={<Inicio/>}/><Route path="/radar-financiero" element={<RadarPage/>}/><Route path="/pipo" element={<PipoPanel/>}/><Route path="/mi-dinero" element={<MiDinero/>}/><Route path="/cuentas" element={<Cuentas/>}/><Route path="/categorias" element={<Categorias/>}/><Route path="/recordatorios" element={<Recordatorios/>}/><Route path="/presupuestos" element={<Presupuestos/>}/><Route path="/historial" element={<Historial/>}/><Route path="/resumen-semanal" element={<ResumenSemanal/>}/><Route path="/balance-mensual" element={<BalanceMensual/>}/><Route path="/metas-ahorro" element={<MetasAhorro/>}/><Route path="/exportar" element={<ExportarExcel/>}/><Route path="/ajustes" element={<Ajustes/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes></Suspense></MainLayout>}
-export default function App(){const {loading:authLoading,recoveryRequired}=useAuth();const {pathname}=useLocation();const [minTimeElapsed, setMinTimeElapsed] = useState(() => nativeAndroid && remainingNativeSplash() === 0);useEffect(()=>{const timer=setTimeout(() => setMinTimeElapsed(true), nativeAndroid ? remainingNativeSplash() : 2400);return ()=>clearTimeout(timer)},[]);if(!minTimeElapsed||authLoading)return <SplashScreen/>;if(recoveryRequired&&pathname!=='/reset-password')return <Navigate to="/reset-password" replace/>;return <Routes><Route path="/login" element={<Auth/>}/><Route path="/register" element={<Register/>}/><Route path="/crear-password" element={<AuthenticatedRoute><CrearPassword/></AuthenticatedRoute>}/><Route path="/forgot-password" element={<ForgotPassword/>}/><Route path="/reset-password" element={<ResetPassword/>}/><Route path="/*" element={<ProtectedRoute><AppShell/></ProtectedRoute>}/></Routes>}
+export default function App(){const {user,loading:authLoading,recoveryRequired}=useAuth();const {pathname}=useLocation();const [minTimeElapsed, setMinTimeElapsed] = useState(() => nativeAndroid && remainingNativeSplash() === 0);useEffect(()=>{const timer=setTimeout(() => setMinTimeElapsed(true), nativeAndroid ? remainingNativeSplash() : 2400);return ()=>clearTimeout(timer)},[]);if(!minTimeElapsed||authLoading)return <SplashScreen/>;if(recoveryRequired&&pathname!=='/reset-password')return <Navigate to="/reset-password" replace/>;return <Routes><Route path="/login" element={<Auth/>}/><Route path="/register" element={<Register/>}/><Route path="/crear-password" element={<AuthenticatedRoute><CrearPassword/></AuthenticatedRoute>}/><Route path="/forgot-password" element={<ForgotPassword/>}/><Route path="/reset-password" element={<ResetPassword/>}/><Route path="/*" element={<ProtectedRoute><AppShell key={user?.id||'guest'}/></ProtectedRoute>}/></Routes>}
